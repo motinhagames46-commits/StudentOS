@@ -18,6 +18,9 @@ export class FakeAiProvider implements AiProvider {
   readonly uploads: { mimeType: string; size: number }[] = [];
   /** Para simular a Files API em baixo. */
   failUploads = false;
+  /** Cópias apagadas com deleteFile (endereços). */
+  readonly deleted: string[] = [];
+  failDeletes = false;
   readonly requests: AiPart[][] = [];
   readonly options: (GenerateOptions | undefined)[] = [];
   readonly searches: AiPart[][] = [];
@@ -38,6 +41,11 @@ export class FakeAiProvider implements AiProvider {
     if (this.failUploads) throw new AiError('AI_UNAVAILABLE', 'Files API em baixo', 'Gemini HTTP 503');
     this.uploads.push({ mimeType, size: data.length });
     return { uri: `fake://files/${this.uploads.length}`, expiresAt: new Date(Date.now() + 48 * 3600_000) };
+  }
+
+  async deleteFile(uri: string): Promise<void> {
+    if (this.failDeletes) throw new AiError('AI_UNAVAILABLE', 'Files API em baixo', 'Gemini HTTP 503');
+    this.deleted.push(uri);
   }
 
   async searchAnswer(parts: AiPart[], options?: GenerateOptions): Promise<WebAnswer> {

@@ -18,6 +18,11 @@ export async function registerUser(name: string) {
   return { cookie, user: res.body.user as { id: number; email: string } };
 }
 
+/** Id da conta registada com `registerUser(name)` (por exemplo, para a pôr em AI_ALLOWED_USER_IDS). */
+export async function userIdOf(name: string) {
+  return (await prisma.user.findUniqueOrThrow({ where: { email: `${name}@exemplo.pt` }, select: { id: true } })).id;
+}
+
 /** Regista um utilizador com uma disciplina. */
 export async function createUserAndLogin(name: string) {
   const { cookie, user } = await registerUser(name);

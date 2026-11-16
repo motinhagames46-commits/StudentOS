@@ -8,7 +8,7 @@ import { app } from '../src/app.js';
 import { env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
 import { FakeAiProvider } from './fake-ai.js';
-import { createUserAndLogin, resetDb } from './helpers.js';
+import { createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 
 /** Vetor unitário no eixo `axis` (os excertos de teste ficam ortogonais entre si). */
 const unit = (axis: number) => Array.from({ length: EMBEDDING_DIMENSIONS }, (_, i) => (i === axis ? 1 : 0));
@@ -67,12 +67,12 @@ beforeEach(async () => {
   await resetDb();
   ({ cookie: owner, disciplineId } = await createUserAndLogin('dono'));
   ({ cookie: other } = await createUserAndLogin('colega'));
-  env.AI_ALLOWED_EMAILS = ['dono@exemplo.pt'];
+  env.AI_ALLOWED_USER_IDS = [await userIdOf('dono')];
   await request(app).post('/api/ai/consent').set('Cookie', owner);
 });
 
 afterEach(() => {
-  env.AI_ALLOWED_EMAILS = [];
+  env.AI_ALLOWED_USER_IDS = [];
   setAiProviderForTests(undefined);
 });
 

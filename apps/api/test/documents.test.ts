@@ -4,11 +4,12 @@ import { setAiProviderForTests } from '../src/ai/access.js';
 import { chunkText, sanitizeProposals } from '../src/ai/documents.js';
 import { EMBEDDING_DIMENSIONS } from '../src/ai/provider.js';
 import { app } from '../src/app.js';
+import type { DocumentFile } from '../src/generated/prisma/client.js';
 import { env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
 import { failInterruptedReadings } from '../src/routes/documents.js';
 import { FakeAiProvider } from './fake-ai.js';
-import { createUserAndLogin, resetDb } from './helpers.js';
+import { createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70]).toString('base64');
 const photo = { filename: 'apontamentos.jpg', mimeType: 'image/jpeg', data: jpeg };
@@ -40,12 +41,12 @@ beforeEach(async () => {
   await resetDb();
   ({ cookie: owner, disciplineId } = await createUserAndLogin('dono'));
   ({ cookie: other } = await createUserAndLogin('colega'));
-  env.AI_ALLOWED_EMAILS = ['dono@exemplo.pt'];
+  env.AI_ALLOWED_USER_IDS = [await userIdOf('dono')];
   await request(app).post('/api/ai/consent').set('Cookie', owner);
 });
 
 afterEach(() => {
-  env.AI_ALLOWED_EMAILS = [];
+  env.AI_ALLOWED_USER_IDS = [];
   setAiProviderForTests(undefined);
 });
 
@@ -57,6 +58,12 @@ function upload(cookie: string[], responses: unknown[], body: Record<string, unk
     .post('/api/documents')
     .set('Cookie', cookie)
     .send({ files: [photo], disciplineId, ...body });
+}
+
+/** Outro ficheiro do mesmo documento, com o mesmo conteúdo (para testar cópias na Files API). */
+function fileCopy(file: DocumentFile, ordinal: number) {
+  const { documentId, userId, filename, mimeType, size, data } = file;
+  return { documentId, userId, filename, mimeType, size, data, ordinal, geminiScope: 'fake' };
 }
 
 /** A leitura corre em segundo plano: espera até o documento deixar de estar PROCESSING. */
@@ -327,6 +334,36 @@ describe('revisão e confirmação das datas', () => {
     expect((await request(app).delete(`/api/documents/${id}`).set('Cookie', owner)).status).toBe(204);
     expect(await prisma.documentChunk.count()).toBe(0);
     expect(await prisma.documentFile.count()).toBe(0);
+  });
+
+  it('eliminar o documento apaga também a cópia ainda válida na Files API (só as da chave atual)', async () => {
+    const id = await createDocument([item({})]);
+    const file = await prisma.documentFile.findFirstOrThrow({ where: { documentId: id } });
+    const later = new Date(Date.now() + 3600_000);
+    await prisma.documentFile.update({
+      where: { id: file.id },
+      data: { geminiUri: 'fake://files/apagar', geminiExpiresAt: later, geminiScope: fake.fileScope },
+    });
+    // Uma cópia já expirada e outra enviada com outra chave não se tentam apagar.
+    await prisma.documentFile.createMany({
+      data: [
+        { ...fileCopy(file, 1), geminiUri: 'fake://files/expirada', geminiExpiresAt: new Date(Date.now() - 1000) },
+        { ...fileCopy(file, 2), geminiUri: 'fake://files/outra-chave', geminiExpiresAt: later, geminiScope: 'antiga' },
+      ],
+    });
+    expect((await request(app).delete(`/api/documents/${id}`).set('Cookie', owner)).status).toBe(204);
+    expect(fake.deleted).toEqual(['fake://files/apagar']);
+  });
+
+  it('se a Files API falhar, o documento é apagado na mesma (melhor esforço)', async () => {
+    const id = await createDocument([item({})]);
+    await prisma.documentFile.updateMany({
+      where: { documentId: id },
+      data: { geminiUri: 'fake://files/x', geminiExpiresAt: new Date(Date.now() + 3600_000), geminiScope: 'fake' },
+    });
+    fake.failDeletes = true;
+    expect((await request(app).delete(`/api/documents/${id}`).set('Cookie', owner)).status).toBe(204);
+    expect(await prisma.studyDocument.count({ where: { id } })).toBe(0);
   });
 });
 

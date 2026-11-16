@@ -5,7 +5,7 @@ Referência dos endpoints que existem no código (`apps/api/src/routes`). Os esq
 ## Convenções
 
 - Base: `/api`. Em produção a API e o frontend partilham a mesma origem.
-- **Autenticação:** sessão no servidor, com o cookie `sid` (`HttpOnly`, `SameSite=Lax`, `Secure` em produção). Todas as rotas exigem sessão e respondem 401 `UNAUTHORIZED` sem ela, exceto `/api/health`, `/api/auth/register`, `/api/auth/login` e `/api/auth/logout`.
+- **Autenticação:** sessão no servidor, com o cookie `sid` (`HttpOnly`, `SameSite=Lax`, `Secure` em produção). Todas as rotas exigem sessão e respondem 401 `UNAUTHORIZED` sem ela, exceto `/api/health`, `/api/auth/register`, `/api/auth/login` e `/api/auth/logout`. Um caminho inexistente sem sessão também responde 401. Depois de 10 logins falhados para o mesmo email em 15 minutos (de qualquer IP), o login desse email aceita uma tentativa a cada 1–30 s (429 `TOO_MANY_REQUESTS` com `Retry-After`).
 - **Isolamento:** cada pedido é filtrado pelo utilizador da sessão. Um recurso de outro utilizador responde **404**, como se não existisse. O `userId` nunca vem do cliente.
 - **Corpo:** os pedidos que alteram dados têm de ser JSON (`Content-Type: application/json`), caso contrário recebem 415. Isto protege contra CSRF com formulários simples. Limites: 100 KB em geral e 2 MB em `/api/imports`. Acima do limite, a resposta é 413 `PAYLOAD_TOO_LARGE`.
 - **Limites de pedidos** (por IP): 300 pedidos a cada 15 minutos. Operações que verificam a palavra-passe (login, registo, mudar a palavra-passe e eliminar a conta): 10 tentativas falhadas a cada 15 minutos. Acima do limite, a resposta é 429 `TOO_MANY_REQUESTS`, no formato de erro comum.
@@ -29,9 +29,9 @@ O campo `details` só aparece em erros de validação. Nunca contém stack trace
 
 ## Saúde
 
-| Método | Caminho       | Descrição            |
-| ------ | ------------- | -------------------- |
-| GET    | `/api/health` | `{ "status": "ok" }` |
+| Método | Caminho       | Descrição                                                                                                                         |
+| ------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/health` | `{ "status": "ok" }` depois de um `SELECT 1` à base de dados; 503 `{ "status": "unavailable" }` se falhar ou demorar mais de 5 s. |
 
 ## Autenticação e conta
 
@@ -152,7 +152,7 @@ As perguntas de repetição espaçada devidas hoje entram na proposta como sess�
 
 ## IA (Gemini)
 
-Só para contas em `AI_ALLOWED_EMAILS`; as rotas que usam a IA exigem também a chave no servidor e consentimento (403 `AI_NOT_ENABLED`).
+Só para contas em `AI_ALLOWED_USER_IDS` (pelo id da conta, não pelo email); as rotas que usam a IA exigem também a chave no servidor e consentimento (403 `AI_NOT_ENABLED`).
 
 | Método | Rota              | Descrição                                                                                                    |
 | ------ | ----------------- | ------------------------------------------------------------------------------------------------------------ |

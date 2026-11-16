@@ -100,7 +100,7 @@ model User {
   tokenVersion      Int                  @default(0) // legado (JWT); mantido para permitir rollback
   termsAcceptedAt   DateTime? // aceitação dos Termos de utilização no registo (contas anteriores: null)
   termsVersion      String?
-  aiConsentAt       DateTime? // consentimento para enviar dados ao Gemini (só contas da lista AI_ALLOWED_EMAILS)
+  aiConsentAt       DateTime? // consentimento para enviar dados ao Gemini (só contas da lista AI_ALLOWED_USER_IDS)
   aiConsentVersion  String?
   lastLoginAt       DateTime?
   createdAt         DateTime             @default(now())

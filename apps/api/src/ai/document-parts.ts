@@ -2,8 +2,10 @@
 // e tabelas; ou o texto transcrito, nos documentos sem ficheiro guardado (anteriores) ou quando o limite enche.
 // O ficheiro vai uma vez para a Files API do Gemini (48 h) e as perguntas seguintes mandam só o endereço: o
 // conteúdo não sai da base de dados em cada pergunta (o Neon gratuito tem 5 GB de tráfego por mês).
+import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../lib/prisma.js';
 import { logServerError } from '../middleware/errors.js';
+import { aiProvider } from './access.js';
 import type { AiPart, AiProvider } from './provider.js';
 
 /** Teto de ficheiros por pedido (tokens e tempo de resposta; e o limite de 20 MB se tiverem de ir no pedido). */
@@ -92,4 +94,25 @@ export async function documentParts(ai: AiProvider, userId: number, docs: Docume
       ? files.filter((f) => f.documentId === doc.id).map((f) => parts.get(f.id)!)
       : [{ text: doc.fallbackText.slice(0, MAX_FALLBACK_CHARS) }]),
   ]);
+}
+
+/** Cópias ainda válidas na Files API dos ficheiros escolhidos (ler antes de os apagar da base de dados). */
+export function liveUploadedCopies(where: Prisma.DocumentFileWhereInput) {
+  return prisma.documentFile.findMany({
+    where: { ...where, geminiUri: { not: null }, geminiExpiresAt: { gt: new Date() } },
+    select: { geminiUri: true, geminiScope: true },
+  });
+}
+
+/**
+ * Apaga na Google as cópias de ficheiros que o estudante apagou (documento ou conta), sem esperar as 48 h.
+ * Melhor esforço: uma falha fica no registo do servidor e a cópia expira sozinha; não impede o que se pediu.
+ * Só a chave que enviou o ficheiro o pode apagar (com a chave rodada, fica a expiração).
+ */
+export async function forgetUploadedCopies(copies: { geminiUri: string | null; geminiScope: string | null }[]) {
+  const ai = aiProvider();
+  if (!ai || copies.length === 0) return;
+  const uris = copies.filter((c) => c.geminiUri && c.geminiScope === ai.fileScope).map((c) => c.geminiUri!);
+  const results = await Promise.allSettled(uris.map((uri) => ai.deleteFile(uri)));
+  for (const r of results) if (r.status === 'rejected') logServerError('[ia] apagar cópia na Files API', r.reason);
 }

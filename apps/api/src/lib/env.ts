@@ -23,8 +23,11 @@ export const env = {
   // Versão fixa (estável, com plano gratuito): um alias «-latest» muda de modelo e de tempos sem aviso.
   GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   GEMINI_EMBEDDING_MODEL: process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001',
-  /** Emails (separados por vírgulas) das contas que podem usar a IA. Vazio: ninguém. */
-  AI_ALLOWED_EMAILS: emailList(process.env.AI_ALLOWED_EMAILS),
+  /**
+   * Ids (separados por vírgulas) das contas que podem usar a IA. Vazio: ninguém. Por id e não por email: o email
+   * nunca é verificado, e qualquer pessoa podia registar um email da lista que ainda não tivesse conta.
+   */
+  AI_ALLOWED_USER_IDS: idList('AI_ALLOWED_USER_IDS'),
   /** Commit a correr (o Render define-o na build e em execução): a web compara-o e avisa se está desatualizada. */
   APP_VERSION: process.env.RENDER_GIT_COMMIT ?? '',
 };
@@ -37,11 +40,16 @@ export function cleanSecret(raw: string | undefined): string {
   return (raw ?? '').replace(/\s+/g, '').replace(/^["']+|["']+$/g, '');
 }
 
-function emailList(raw: string | undefined): string[] {
-  return (raw ?? '')
+function idList(name: string): number[] {
+  return (process.env[name] ?? '')
     .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+    .map((e) => e.trim())
+    .filter(Boolean)
+    .map((raw) => {
+      const id = Number(raw);
+      if (!Number.isInteger(id) || id <= 0) throw new Error(`${name} tem de ter ids de conta (inteiros positivos)`);
+      return id;
+    });
 }
 
 function positiveInt(name: string, fallback: number): number {

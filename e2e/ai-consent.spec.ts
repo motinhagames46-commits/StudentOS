@@ -1,7 +1,24 @@
 // IA (Gemini): só a conta autorizada no servidor vê o consentimento; nas outras nada é enviado a fornecedores de IA.
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { register } from './helpers';
+
+/** A próxima conta criada fica com o id autorizado no servidor (AI_ALLOWED_USER_IDS, ver playwright.config.ts). */
+function reserveAiUserId() {
+  const id = Number(process.env.E2E_AI_USER_ID);
+  if (!Number.isInteger(id) || id <= 1) throw new Error('E2E_AI_USER_ID em falta');
+  execSync('npx prisma db execute --stdin', {
+    cwd: fileURLToPath(new URL('../apps/api', import.meta.url)),
+    input: `SELECT setval(pg_get_serial_sequence('"User"', 'id'), ${id - 1});`,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.E2E_DATABASE_URL ?? 'postgresql://studentos:studentos@localhost:54329/studentos_test',
+    },
+  });
+}
 
 const aiCard = (page: Page) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name: 'Assistente de IA (Gemini)' }) });
@@ -13,7 +30,8 @@ async function openFromStudy(page: Page, name: string) {
 }
 
 test('conta autorizada: ativar e desligar a IA com consentimento registado', async ({ page }) => {
-  await register(page, 'Dono', process.env.E2E_AI_EMAIL);
+  reserveAiUserId();
+  await register(page, 'Dono');
   await page.goto('/integracoes');
   const card = aiCard(page);
   await expect(card.getByText('Não configurada')).toBeVisible();

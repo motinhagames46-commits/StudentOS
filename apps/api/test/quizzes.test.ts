@@ -6,7 +6,7 @@ import { app } from '../src/app.js';
 import { env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
 import { FakeAiProvider } from './fake-ai.js';
-import { createUserAndLogin, resetDb } from './helpers.js';
+import { createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 
 const mcq = (over: Record<string, unknown> = {}) => ({
   kind: 'MCQ',
@@ -42,7 +42,7 @@ beforeEach(async () => {
   await resetDb();
   ({ cookie: owner, disciplineId } = await createUserAndLogin('dono'));
   ({ cookie: other } = await createUserAndLogin('colega'));
-  env.AI_ALLOWED_EMAILS = ['dono@exemplo.pt'];
+  env.AI_ALLOWED_USER_IDS = [await userIdOf('dono')];
   withAi([]);
   await request(app).post('/api/ai/consent').set('Cookie', owner);
   const user = await prisma.user.findUniqueOrThrow({ where: { email: 'dono@exemplo.pt' } });
@@ -61,7 +61,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  env.AI_ALLOWED_EMAILS = [];
+  env.AI_ALLOWED_USER_IDS = [];
   setAiProviderForTests(undefined);
 });
 

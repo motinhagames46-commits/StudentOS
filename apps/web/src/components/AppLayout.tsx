@@ -21,6 +21,7 @@ import { useLogout, useMe } from '../hooks/useAuth';
 import { preloadTabs } from '../lib/preloadTabs';
 import { theme } from '../lib/theme';
 import { AlertsBell } from './AlertsBell';
+import { ErrorBoundary } from './ErrorBoundary';
 import { IconButton, LoadingList } from './ui';
 
 interface NavItem {
@@ -104,6 +105,7 @@ export function AppLayout() {
   const logout = useLogout();
   const main = useNav();
   const secondary = useSecondary();
+  const path = useLocation().pathname;
   useEffect(() => preloadTabs(), []);
 
   return (
@@ -175,9 +177,11 @@ export function AppLayout() {
           id="conteudo"
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-10"
         >
-          <Suspense fallback={<LoadingList rows={4} />}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary resetKey={path}>
+            <Suspense fallback={<LoadingList rows={4} />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 

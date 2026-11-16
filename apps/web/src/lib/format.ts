@@ -2,6 +2,7 @@ import {
   DEFAULT_TIMEZONE,
   calendarDaysUntil,
   instantToZoned,
+  zonedDayKey,
   zonedToInstant,
   type AssessmentType,
   type BlockKind,
@@ -50,16 +51,19 @@ export function studyTitle(title: string | null | undefined, disciplineCode?: st
   return ['Estudar', disciplineCode, title].filter(Boolean).join(' · ');
 }
 
-/** Converte o valor de um <input type="date"> (aaaa-mm-dd, hora local) para ISO 8601 UTC. */
+/**
+ * Converte o valor de um <input type="date"> (aaaa-mm-dd) com a hora de Lisboa para ISO 8601 UTC. Não usa o fuso do
+ * browser: nos Açores ou em Erasmus, «20/11 23:59» continua a ser o dia 20 em Lisboa, não o 21.
+ */
 export function dateInputToIso(value: string, time = '23:59'): string {
-  return new Date(`${value}T${time}:00`).toISOString();
+  const [y, m, d] = value.split('-').map(Number) as [number, number, number];
+  const [hour, minute] = time.split(':').map(Number) as [number, number];
+  return zonedToInstant(y, m, d, hour, minute, DEFAULT_TIMEZONE).toISOString();
 }
 
+/** Dia (aaaa-mm-dd) de um instante no calendário de Lisboa, para um <input type="date">. */
 export function isoToDateInput(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return iso ? zonedDayKey(new Date(iso), DEFAULT_TIMEZONE) : '';
 }
 
 export const priorityLabels: Record<TaskPriority, string> = { LOW: 'Baixa', MEDIUM: 'Média', HIGH: 'Alta' };

@@ -7,6 +7,7 @@ import {
   startOfZonedDay,
   zonedDayKey,
 } from '@studentos/shared';
+import { forgetUploadedCopies, liveUploadedCopies } from '../ai/document-parts.js';
 import { clearSessionCookie, hashPassword, isCommonPassword, verifyPassword } from '../lib/auth.js';
 import { HttpError, notFound, parse, validationError } from '../lib/http.js';
 import { buildCalendar, type ExportEvent } from '../lib/ics-export.js';
@@ -179,7 +180,9 @@ meRouter.delete('/', async (req, res) => {
   if (!(await verifyPassword(password, user.passwordHash))) {
     throw validationError([{ path: 'password', message: 'A palavra-passe está incorreta' }]);
   }
+  const copies = await liveUploadedCopies({ userId: user.id });
   await prisma.user.delete({ where: { id: user.id } });
+  await forgetUploadedCopies(copies);
   clearSessionCookie(res);
   res.status(204).end();
 });

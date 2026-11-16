@@ -9,7 +9,7 @@ import { requireAi } from '../middleware/ai.js';
 export const aiRouter = Router();
 
 const userAi = (id: number) =>
-  prisma.user.findUniqueOrThrow({ where: { id }, select: { email: true, aiConsentAt: true, aiConsentVersion: true } });
+  prisma.user.findUniqueOrThrow({ where: { id }, select: { id: true, aiConsentAt: true, aiConsentVersion: true } });
 
 function statusView(user: Awaited<ReturnType<typeof userAi>>) {
   const status = aiStatusOf(user);
@@ -29,11 +29,11 @@ aiRouter.get('/status', async (req, res) => {
 
 aiRouter.post('/consent', async (req, res) => {
   const user = await userAi(req.userId);
-  if (!isAiAllowed(user.email)) throw new HttpError(403, 'AI_NOT_ALLOWED', 'A IA não está disponível nesta conta.');
+  if (!isAiAllowed(user.id)) throw new HttpError(403, 'AI_NOT_ALLOWED', 'A IA não está disponível nesta conta.');
   const updated = await prisma.user.update({
     where: { id: req.userId },
     data: { aiConsentAt: new Date(), aiConsentVersion: AI_CONSENT_VERSION },
-    select: { email: true, aiConsentAt: true, aiConsentVersion: true },
+    select: { id: true, aiConsentAt: true, aiConsentVersion: true },
   });
   res.json(statusView(updated));
 });

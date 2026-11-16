@@ -15,6 +15,10 @@ import {
 
 const ROOT_URL = 'https://generativelanguage.googleapis.com';
 const BASE_URL = `${ROOT_URL}/v1beta/models`;
+/** Endereço de um ficheiro da Files API («…/v1beta/files/abc123»): só estes levam a chave num DELETE. */
+const FILE_URI = /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/files\/[A-Za-z0-9_-]+$/;
+/** Apagar uma cópia é em melhor esforço: não se espera minutos por isso. */
+const DELETE_TIMEOUT_MS = 10_000;
 /** Um ficheiro acabado de enviar pode ainda estar a ser processado: espera até isto. */
 const FILE_READY_TRIES = 10;
 const FILE_READY_WAIT_MS = 1000;
@@ -115,13 +119,13 @@ export class GeminiProvider implements AiProvider {
   }
 
   /** Pedido com a chave no cabeçalho; erros de rede e estados HTTP viram erros da app. */
-  private async request(url: string, init: RequestInit): Promise<Response> {
+  private async request(url: string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
     let res: Response;
     try {
       res = await this.fetchImpl(url, {
         ...init,
         headers: { ...(init.headers as Record<string, string>), 'x-goog-api-key': this.apiKey },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
       throw unreachable(err);
@@ -182,6 +186,23 @@ export class GeminiProvider implements AiProvider {
     }
     if (file.state && file.state !== 'ACTIVE') throw invalid(`Gemini ficheiro ${file.state}`);
     return { uri: file.uri, expiresAt: new Date(file.expirationTime) };
+  }
+
+  deleteFile(uri: string): Promise<void> {
+    return logged(
+      () => 'apagar-ficheiro',
+      async () => {
+        // A chave só vai para a própria Files API, nunca para um endereço vindo de outro lado.
+        if (!FILE_URI.test(uri)) throw new AiError('AI_INVALID_RESPONSE', 'Endereço de ficheiro inválido.', 'uri');
+        try {
+          await this.request(uri, { method: 'DELETE' }, DELETE_TIMEOUT_MS);
+        } catch (err) {
+          // Já expirou ou foi apagada: não há nada a apagar.
+          if (err instanceof AiError && err.detail === 'Gemini HTTP 404') return;
+          throw err;
+        }
+      },
+    );
   }
 
   /** Primeiro candidato com texto; resposta cortada ou vazia viram erros da app. */

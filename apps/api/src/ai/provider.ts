@@ -35,6 +35,8 @@ export interface AiProvider {
   readonly fileScope: string;
   /** Envia um ficheiro para o fornecedor guardar uns dias e o reutilizar por endereço. */
   uploadFile(data: Uint8Array, mimeType: string, displayName: string): Promise<UploadedFile>;
+  /** Apaga já a cópia enviada com uploadFile (sem esperar que expire); uma cópia que já não existe não é erro. */
+  deleteFile(uri: string): Promise<void>;
   /** JSON que cumpre o esquema (enviado como JSON Schema) e validado com o mesmo Zod; senão, AiError. */
   generateJson<T extends z.ZodType>(schema: T, parts: AiPart[], options?: GenerateOptions): Promise<z.output<T>>;
   /** Um vetor normalizado (comprimento 1) por texto, para a semelhança ser um produto interno. */

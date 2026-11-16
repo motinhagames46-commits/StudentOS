@@ -1,3 +1,4 @@
+import { DEFAULT_TIMEZONE, addDaysToKey, startOfZonedDay, weekdayOfKey, zonedDayKey } from '@studentos/shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -8,55 +9,63 @@ import type { CalendarData } from '../lib/types';
 import { TaskList } from './TaskList';
 import { Button, DisciplineChip, ErrorState, IconButton } from './ui';
 
-const monthTitle = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' });
-const longDay = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+// A grelha trabalha com dias civis de Lisboa (chaves aaaa-mm-dd), nunca com o fuso do browser: nos Açores, um prazo
+// às 23:59 de Lisboa ficava no dia seguinte. Para escrever uma chave, lê-se como meio-dia UTC e formata-se em UTC.
+const monthTitle = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const longDay = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const keyDate = (key: string) => new Date(`${key}T12:00:00Z`);
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** Chave aaaa-mm-dd no fuso local. */
-const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-/** Grelha de semanas completas (segunda a domingo) que cobre o mês. */
-function monthGrid(month: Date): Date[] {
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const start = addDays(first, -((first.getDay() + 6) % 7));
-  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-  const end = addDays(last, 6 - ((last.getDay() + 6) % 7));
-  const days: Date[] = [];
-  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+/** Primeiro dia (aaaa-mm-01) do mês a `n` meses do mês de `key`. */
+function shiftMonthKey(key: string, n: number): string {
+  const [y, m] = key.split('-').map(Number) as [number, number];
+  const first = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${first.getUTCFullYear()}-${pad(first.getUTCMonth() + 1)}-01`;
+}
+
+/** Grelha de semanas completas (segunda a domingo) que cobre o mês que começa em `monthKey`. */
+function monthGrid(monthKey: string): string[] {
+  const start = addDaysToKey(monthKey, 1 - weekdayOfKey(monthKey));
+  const last = addDaysToKey(shiftMonthKey(monthKey, 1), -1);
+  const end = addDaysToKey(last, 7 - weekdayOfKey(last));
+  const days: string[] = [];
+  for (let k = start; k <= end; k = addDaysToKey(k, 1)) days.push(k);
   return days;
 }
+
+const lisbonKey = (iso: string) => zonedDayKey(new Date(iso), DEFAULT_TIMEZONE);
 
 type DayItems = { tasks: CalendarData['tasks']; assessments: CalendarData['assessments'] };
 
 /** Vista de calendário mensal com prazos de tarefas e datas de avaliações (RF15). */
 export function CalendarView() {
-  const today = new Date();
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selected, setSelected] = useState(() => keyOf(today));
+  const todayKey = zonedDayKey(new Date(), DEFAULT_TIMEZONE);
+  const thisMonth = shiftMonthKey(todayKey, 0);
+  const [month, setMonth] = useState(thisMonth);
+  const [selected, setSelected] = useState(todayKey);
   const updateTask = useUpdateTask();
 
   const days = useMemo(() => monthGrid(month), [month]);
-  const from = days[0]!.toISOString();
-  const to = addDays(days[days.length - 1]!, 1).toISOString();
+  const from = startOfZonedDay(days[0]!, DEFAULT_TIMEZONE).toISOString();
+  const to = startOfZonedDay(addDaysToKey(days[days.length - 1]!, 1), DEFAULT_TIMEZONE).toISOString();
   const { data, error, refetch, isFetching } = useCalendar(from, to);
 
   const byDay = useMemo(() => {
     const map = new Map<string, DayItems>();
     const get = (k: string) => map.get(k) ?? (map.set(k, { tasks: [], assessments: [] }), map.get(k)!);
-    data?.tasks.forEach((t) => t.dueDate && get(keyOf(new Date(t.dueDate))).tasks.push(t));
-    data?.assessments.forEach((a) => a.date && get(keyOf(new Date(a.date))).assessments.push(a));
+    data?.tasks.forEach((t) => t.dueDate && get(lisbonKey(t.dueDate)).tasks.push(t));
+    data?.assessments.forEach((a) => a.date && get(lisbonKey(a.date)).assessments.push(a));
     return map;
   }, [data]);
 
-  const todayKey = keyOf(today);
   const selectedItems = byDay.get(selected) ?? { tasks: [], assessments: [] };
-  const title = monthTitle.format(month);
+  const title = monthTitle.format(keyDate(month));
 
   function shiftMonth(n: number) {
-    const next = new Date(month.getFullYear(), month.getMonth() + n, 1);
+    const next = shiftMonthKey(month, n);
     setMonth(next);
-    setSelected(keyOf(next));
+    setSelected(next);
   }
 
   if (error) return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
@@ -71,7 +80,7 @@ export function CalendarView() {
           <Button
             variant="ghost"
             onClick={() => {
-              setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+              setMonth(thisMonth);
               setSelected(todayKey);
             }}
           >
@@ -97,13 +106,12 @@ export function CalendarView() {
           ))}
         </div>
         <div className="grid grid-cols-7 gap-px bg-stone-200">
-          {days.map((d) => {
-            const k = keyOf(d);
+          {days.map((k) => {
             const items = byDay.get(k);
             const count = (items?.tasks.length ?? 0) + (items?.assessments.length ?? 0);
-            const inMonth = d.getMonth() === month.getMonth();
+            const inMonth = k.slice(0, 7) === month.slice(0, 7);
             const isSelected = k === selected;
-            const label = `${longDay.format(d)}${count ? `, ${count} ${count === 1 ? 'item' : 'itens'}` : ''}`;
+            const label = `${longDay.format(keyDate(k))}${count ? `, ${count} ${count === 1 ? 'item' : 'itens'}` : ''}`;
             return (
               <button
                 key={k}
@@ -128,7 +136,7 @@ export function CalendarView() {
                         : 'text-stone-400'
                   }`}
                 >
-                  {d.getDate()}
+                  {Number(k.slice(8))}
                 </span>
                 {items && (
                   <>
@@ -172,7 +180,7 @@ export function CalendarView() {
 
       <section aria-labelledby="dia-selecionado" className="space-y-3">
         <h3 id="dia-selecionado" className="text-sm font-semibold text-stone-900 first-letter:uppercase">
-          {longDay.format(new Date(`${selected}T12:00:00`))}
+          {longDay.format(keyDate(selected))}
         </h3>
         {selectedItems.assessments.length > 0 && (
           <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">

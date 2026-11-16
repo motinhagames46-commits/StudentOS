@@ -3,8 +3,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 4100);
-// Conta com IA autorizada nesta execução (a BD de teste não é limpa entre execuções; os workers herdam o valor).
-const AI_EMAIL = (process.env.E2E_AI_EMAIL ??= `dono-ia-${Date.now()}@e2e.test`);
+// Conta com IA autorizada nesta execução: o acesso é por id, e o servidor arranca antes de a conta existir. O id
+// (segundos desde 1970, sempre a subir entre execuções e dentro de um INT) é reservado na sequência pelo teste
+// ai-consent antes do registo. A BD de teste não é limpa entre execuções; os workers herdam o valor.
+const AI_USER_ID = (process.env.E2E_AI_USER_ID ??= String(Math.floor(Date.now() / 1000)));
 const BASE_URL = `http://localhost:${PORT}`;
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgresql://studentos:studentos@localhost:54329/studentos_test';
 
@@ -58,7 +60,7 @@ export default defineConfig({
         // O limite de tentativas de palavra-passe mantém-se igual ao de produção.
         RATE_LIMIT_PER_15_MIN: '10000',
         RATE_LIMIT_REGISTER_PER_HOUR: '10000',
-        AI_ALLOWED_EMAILS: AI_EMAIL,
+        AI_ALLOWED_USER_IDS: AI_USER_ID,
         // Sem chave nos E2E (mesmo que exista em apps/api/.env): nunca há pedidos reais à Google.
         GEMINI_API_KEY: '',
       },

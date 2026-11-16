@@ -1,15 +1,17 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
-import express from 'express';
+import express, { type Router } from 'express';
 import helmet from 'helmet';
 import { env } from './lib/env.js';
+import { prisma } from './lib/prisma.js';
 import {
   accountLimiter,
   costlyLimiter,
   credentialLimiter,
   generalLimiter,
   loginLimiter,
+  loginSlowdown,
   registerLimiter,
 } from './lib/rate-limit.js';
 import { requireAuth } from './middleware/auth.js';
@@ -36,6 +38,54 @@ import { tasksRouter } from './routes/tasks.js';
 import { transfersRouter } from './routes/transfers.js';
 
 const WEB_DIST = path.resolve(import.meta.dirname, '../../web/dist');
+
+/**
+ * Todos os routers com dados de uma conta, montados só atrás do requireAuth (test/private-routes.test.ts percorre
+ * cada rota e exige 401 sem cookie, e falha se um router novo de src/routes ficar fora desta lista).
+ * O de estatísticas, calendário e alertas fica na raiz e por último: uma rota nova lá dentro também exige sessão
+ * (e, por isso, um caminho inexistente sem sessão responde 401 em vez de 404).
+ */
+export const privateRouters: readonly (readonly [string, Router])[] = [
+  ['/me', meRouter],
+  ['/transfers', transfersRouter],
+  ['/semesters', semestersRouter],
+  ['/disciplines', disciplinesRouter],
+  ['/assessments', assessmentsRouter],
+  ['/tasks', tasksRouter],
+  ['/dashboard', dashboardRouter],
+  ['/study-sessions', studySessionsRouter],
+  ['/imports', importsRouter],
+  ['/schedule-blocks', scheduleBlocksRouter],
+  ['/preferences', preferencesRouter],
+  ['/planner', plannerRouter],
+  ['/planned-sessions', plannedSessionsRouter],
+  ['/integrations', integrationsRouter],
+  ['/ai', aiRouter],
+  ['/documents', documentsRouter],
+  ['/assistant', assistantRouter],
+  ['/quizzes', quizzesRouter],
+  ['/reviews', reviewsRouter],
+  ['/finances', financesRouter],
+  ['/', insightsRouter],
+];
+
+/** Tempo máximo do SELECT 1 do /api/health: um Neon suspenso a acordar demora ~1 s; mais do que isto é falha. */
+const HEALTH_DB_TIMEOUT_MS = 5000;
+
+/** A BD responde a um SELECT 1 dentro do tempo limite? */
+async function databaseResponds(): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), HEALTH_DB_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([prisma.$queryRaw`SELECT 1`.then(() => true), timeout]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function createApp() {
   const app = express();
@@ -68,7 +118,7 @@ export function createApp() {
   if (limits) {
     api.use(generalLimiter(env.RATE_LIMIT_PER_15_MIN));
     api.post('/auth/register', registerLimiter(env.RATE_LIMIT_REGISTER_PER_HOUR));
-    api.post('/auth/login', loginLimiter());
+    api.post('/auth/login', loginLimiter(), loginSlowdown());
     const credentials = credentialLimiter();
     // Inclui os códigos de transferência: só as tentativas falhadas contam (adivinhar códigos).
     api.use(['/auth/login', '/me/password', '/transfers/preview', '/transfers/accept'], credentials);
@@ -98,32 +148,16 @@ export function createApp() {
     api.get(['/me/export', '/me/calendar.ics'], requireAuth, costly);
   }
 
-  api.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
+  // O Render usa isto como health check: sem a BD (Neon suspenso por quota, ligação perdida) responde 503.
+  api.get('/health', async (_req, res) => {
+    if (await databaseResponds()) {
+      res.json({ status: 'ok' });
+    } else {
+      res.status(503).json({ status: 'unavailable' });
+    }
   });
   api.use('/auth', authRouter);
-  api.use('/me', ...authed, meRouter);
-  api.use('/transfers', ...authed, transfersRouter);
-  api.use('/semesters', ...authed, semestersRouter);
-  api.use('/disciplines', ...authed, disciplinesRouter);
-  api.use('/assessments', ...authed, assessmentsRouter);
-  api.use('/tasks', ...authed, tasksRouter);
-  api.use('/dashboard', ...authed, dashboardRouter);
-  api.use('/study-sessions', ...authed, studySessionsRouter);
-  api.use('/imports', ...authed, importsRouter);
-  api.use('/schedule-blocks', ...authed, scheduleBlocksRouter);
-  api.use('/preferences', ...authed, preferencesRouter);
-  api.use('/planner', ...authed, plannerRouter);
-  api.use('/planned-sessions', ...authed, plannedSessionsRouter);
-  api.use('/integrations', ...authed, integrationsRouter);
-  api.use('/ai', ...authed, aiRouter);
-  api.use('/documents', ...authed, documentsRouter);
-  api.use('/assistant', ...authed, assistantRouter);
-  api.use('/quizzes', ...authed, quizzesRouter);
-  api.use('/reviews', ...authed, reviewsRouter);
-  api.use('/finances', ...authed, financesRouter);
-  api.use(['/stats', '/calendar', '/alerts'], ...authed);
-  api.use(insightsRouter);
+  for (const [mount, router] of privateRouters) api.use(mount, ...authed, router);
   api.use(apiNotFound);
 
   app.use('/api', api);

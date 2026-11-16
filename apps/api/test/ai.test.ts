@@ -8,7 +8,7 @@ import { app } from '../src/app.js';
 import { cleanSecret, env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
 import { FakeAiProvider } from './fake-ai.js';
-import { PASSWORD, createUserAndLogin, resetDb } from './helpers.js';
+import { PASSWORD, createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 
 let owner: string[];
 let other: string[];
@@ -17,12 +17,12 @@ beforeEach(async () => {
   await resetDb();
   ({ cookie: owner } = await createUserAndLogin('dono'));
   ({ cookie: other } = await createUserAndLogin('colega'));
-  env.AI_ALLOWED_EMAILS = ['dono@exemplo.pt'];
+  env.AI_ALLOWED_USER_IDS = [await userIdOf('dono')];
   setAiProviderForTests(new FakeAiProvider([{ ok: true }]));
 });
 
 afterEach(() => {
-  env.AI_ALLOWED_EMAILS = [];
+  env.AI_ALLOWED_USER_IDS = [];
   setAiProviderForTests(undefined);
 });
 
@@ -34,6 +34,15 @@ describe('acesso à IA: lista de contas, chave e consentimento', () => {
     const consent = await request(app).post('/api/ai/consent').set('Cookie', other);
     expect(consent.status).toBe(403);
     expect(consent.body.error.code).toBe('AI_NOT_ALLOWED');
+  });
+
+  it('o acesso é pelo id da conta: outra conta registada com o mesmo email não herda a IA', async () => {
+    expect((await status(owner)).body.status).toBe('NEEDS_CONSENT');
+    // O email nunca é verificado: se a conta autorizada desaparecer, quem registar o mesmo email não ganha a IA.
+    await prisma.user.delete({ where: { email: 'dono@exemplo.pt' } });
+    const { cookie: impostor } = await createUserAndLogin('dono');
+    expect((await status(impostor)).body).toEqual({ status: 'NOT_ALLOWED' });
+    expect((await request(app).post('/api/ai/consent').set('Cookie', impostor)).status).toBe(403);
   });
 
   it('sem chave no servidor fica NOT_CONFIGURED', async () => {
@@ -99,6 +108,29 @@ describe('Gemini pela API REST', () => {
     await gemini.generateJson(z.object({ nota: z.number() }), [{ text: 'olá' }], { thinking: 'low' });
     const low = JSON.parse(String(fetchMock.mock.calls[1]![1]?.body)) as { generationConfig: Record<string, unknown> };
     expect(low.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+  });
+
+  it('apaga uma cópia da Files API com DELETE; já apagada (404) não é erro; nunca manda a chave para outro endereço', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 404 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    const gemini = new GeminiProvider('chave-secreta', 'modelo-x', 'emb-y', fetchMock as unknown as typeof fetch);
+    const uri = 'https://generativelanguage.googleapis.com/v1beta/files/abc-123';
+    await gemini.deleteFile(uri);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(uri);
+    expect(init).toMatchObject({ method: 'DELETE', headers: { 'x-goog-api-key': 'chave-secreta' } });
+
+    await expect(gemini.deleteFile(uri)).resolves.toBeUndefined();
+    await expect(gemini.deleteFile(uri)).rejects.toBeInstanceOf(AiError);
+
+    await expect(gemini.deleteFile('https://exemplo.pt/v1beta/files/abc')).rejects.toBeInstanceOf(AiError);
+    await expect(
+      gemini.deleteFile('https://generativelanguage.googleapis.com/v1beta/files/abc/../../models'),
+    ).rejects.toBeInstanceOf(AiError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('regista uma linha por chamada (tarefa, modelo, raciocínio, envio, tokens, tempo); nunca a chave nem o texto', async () => {
@@ -308,5 +340,25 @@ describe('dados novos na exportação e na eliminação da conta', () => {
     expect(await prisma.documentFile.count(where)).toBe(0);
     expect(await prisma.studyCard.count(where)).toBe(0);
     expect(await prisma.financeTransaction.count(where)).toBe(0);
+  });
+
+  it('eliminar a conta apaga também as cópias ainda válidas na Files API', async () => {
+    const user = await seedOwnerData();
+    const fake = new FakeAiProvider();
+    setAiProviderForTests(fake);
+    await prisma.documentFile.updateMany({
+      where: { userId: user.id },
+      data: {
+        geminiUri: 'fake://files/da-conta',
+        geminiExpiresAt: new Date(Date.now() + 3600_000),
+        geminiScope: 'fake',
+      },
+    });
+    const res = await request(app)
+      .delete('/api/me')
+      .set('Cookie', owner)
+      .send({ confirmEmail: 'dono@exemplo.pt', password: PASSWORD });
+    expect(res.status).toBe(204);
+    expect(fake.deleted).toEqual(['fake://files/da-conta']);
   });
 });

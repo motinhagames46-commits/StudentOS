@@ -21,6 +21,7 @@ import {
   type StudyDocumentView,
 } from '@studentos/shared';
 import { aiProvider } from '../ai/access.js';
+import { forgetUploadedCopies, liveUploadedCopies } from '../ai/document-parts.js';
 import { AiError } from '../ai/provider.js';
 import { chunkText, embedChunks, extractDocument } from '../ai/documents.js';
 import type { StudyDocument } from '../generated/prisma/client.js';
@@ -394,6 +395,8 @@ documentsRouter.post('/:id/confirm', async (req, res) => {
 
 documentsRouter.delete('/:id', async (req, res) => {
   const doc = await findOwnedDocument(req.userId, parse(idParamSchema, req.params.id));
+  const copies = await liveUploadedCopies({ documentId: doc.id });
   await prisma.studyDocument.delete({ where: { id: doc.id } });
+  await forgetUploadedCopies(copies);
   res.status(204).end();
 });
