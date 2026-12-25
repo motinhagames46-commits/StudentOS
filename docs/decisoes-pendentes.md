@@ -35,3 +35,19 @@ Perguntas levantadas no trabalho de 2026-10-25 (página de entrada, questionári
 ## IA integrada no StudentOS (2026-10-26)
 
 O dono pediu as funcionalidades de um prompt para uma app iOS (OCR, assistente RAG, quizzes com FSRS, finanças com dicas) integradas no StudentOS. Decisões: uso pessoal com consentimento; chat aceite (substitui o «sem chat» do conselho de 21/10); finanças só com dicas de poupança e boas práticas; **IA só para a conta do dono** (`AI_ALLOWED_EMAILS`; desde 2026-11-16 `AI_ALLOWED_USER_IDS`, pelo id da conta, porque o email não é verificado); **busca exata** em vez de pgvector (a BD local não tem a extensão); **verificação do dono no servidor** em vez de RLS. Passo 1 (modelo de dados, acesso, consentimento, ligação ao Gemini) e passo 2 (documentos: fotografia/PDF → texto e datas revistas antes de gravar) feitos; passo 3 (assistente com fontes; pesquisa Google só quando os documentos não chegam) feito; passo 4 (quizzes e revisões FSRS) feito; passo 5 (finanças e dicas de poupança) feito. Decisão do dono (29/10): a IA lê o próprio documento (com imagens) nas perguntas e nos quizzes, por isso os ficheiros passam a ficar guardados (até 300 MB por conta, apagados com o documento); raciocínio alto em todos os pedidos. Para não gastar o tráfego do Neon, cada ficheiro vai uma vez para a Files API do Gemini (cópia na Google durante 48 h, dita no consentimento). Suposições do passo 5: as Finanças aparecem só às contas com acesso à IA, como os outros passos; os nomes das categorias vão para a IA (são etiquetas, não descrições), os nomes dos objetivos não. Suposição do passo 4: nas revisões diárias a resposta curta é autoavaliada, sem IA (determinístico e funciona sem chave); a IA só corrige a resposta curta no quiz. Suposição do passo 2: só fotografias e PDF (sem colar texto). Pendente do dono: revogar a chave enviada no chat e pôr uma nova em `apps/api/.env` e no Render.
+
+## Terceiro conselho: revisão completa (2026-12-25)
+
+O dono pediu uma revisão completa com autorização para publicar. Regra seguida: só se publica o que corrige um defeito confirmado ou um requisito em falta, se prova localmente e se desfaz com um `git revert`. Sem migrações e sem mexer em dados existentes.
+
+**Feito:** dependências com falhas conhecidas, login durante um ataque, health check, privacidade, telemóvel, contraste, teclado e foco, pesos em simultâneo, plano com tarefas eliminadas, CSV (RF18) e especificação alinhada com o código.
+
+**À espera de decisão do dono:**
+
+- **Ramo local `dados-transferencia-semestre`** (com testes, por publicar): os duplicados de uma transferência deixam de apontar para a disciplina de outra conta, e ativar semestres em simultâneo deixa só um ativo. Mexe em dados ligados entre contas; publica-se com `git merge dados-transferencia-semestre`.
+- **Calendário por subscrição** (`.ics` com link): reabre a decisão de não ter links públicos com dados pessoais.
+- **Prisma 8:** os avisos de segurança que restam no `npm audit` vêm do CLI das migrações (Prisma) e do lint; resolvê-los pede versões principais novas, para rever à parte.
+
+**Adiado até haver testes com colegas:** funcionalidades novas (tabela «para 10, 12, 14… precisas de», que é a primeira candidata, autoteste nas revisões, hora limite de estudo, guia do Moodle, época de recurso, marcos de trabalhos, semana pesada).
+
+**Próxima sessão técnica:** pedidos em série no painel, teto global de ficheiros na base de dados, limite de JSON antes do login, leituras de documentos em paralelo e fecho gracioso do servidor.

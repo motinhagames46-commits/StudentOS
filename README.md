@@ -126,7 +126,7 @@ Cada linha só está marcada como **Testado** se tiver testes automáticos que p
 | Modo foco: presets 25/5, 50/10 e personalizado; pausar e retomar no servidor; estatísticas sem pausas; «Começar agora» no painel inicia o foco a partir da sugestão                                                                                       | API + componente + E2E + axe             |
 | Isolamento entre utilizadores (404), erros com `requestId` e limites de pedidos (429 em JSON)                                                                                                                                                             | API                                      |
 | Página de privacidade fiel ao tratamento real (alojamento, conservação, direitos na própria app, cópia ao exportar `.ics`)                                                                                                                                | E2E                                      |
-| Acessibilidade (axe, sem violações sérias nem críticas) nas páginas principais                                                                                                                                                                            | E2E                                      |
+| Acessibilidade: axe com WCAG 2.2 AA sem violações sérias nem críticas nas páginas principais, no Chromium e no WebKit com ecrã de iPhone; foco e setas do teclado                                                                                         | E2E                                      |
 
 ### Pendente por credenciais ou autorização
 

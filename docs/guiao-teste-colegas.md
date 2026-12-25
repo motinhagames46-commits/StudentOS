@@ -19,13 +19,13 @@ Decisão 11 em [`decisoes-pendentes.md`](decisoes-pendentes.md). Sem analytics, 
 
 ## Tarefas
 
-| #   | Tempo | Pedido ao colega                                                                                                                | Sucesso                                                          | O que observar                                            |
-| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
-| 1   | 2 min | «Olha para esta página 30 segundos. O que é e para quem é?» Depois: «Tiveste 8 no teste; quanto precisas no exame para passar?» | Explica a ideia por palavras suas e encontra «10,5» no simulador | Percebe sem ler tudo? Usa o simulador sozinho?            |
-| 2   | 6 min | «Cria conta e põe as tuas disciplinas reais deste semestre, com a forma como são avaliadas.»                                    | Disciplinas e modelos de avaliação gravados                      | Sabe os ECTS? Onde os procura? Percebe os modelos?        |
-| 3   | 3 min | «Indica quando podes estudar e um compromisso fixo teu (trabalho, treino…).»                                                    | Horas livres e um compromisso gravados                           | Percebe «períodos»? Encontra «Adicionar compromisso»?     |
-| 4   | 3 min | «O que vais estudar amanhã? Concordas com o plano?» Depois: «Confirma-o.»                                                       | Responde a partir do ecrã «A tua semana» e confirma              | Confia no plano? Percebe porque é que aquilo foi marcado? |
-| 5   | 3 min | «No painel: quanto precisas para passar a uma disciplina? Regista uma falta noutra.»                                            | Encontra a nota necessária e o contador de faltas                | Quanto tempo demora? Por onde procura primeiro?           |
+| #   | Tempo | Pedido ao colega                                                                                                                | Sucesso                                                          | O que observar                                                     |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | 2 min | «Olha para esta página 30 segundos. O que é e para quem é?» Depois: «Tiveste 8 no teste; quanto precisas no exame para passar?» | Explica a ideia por palavras suas e encontra «10,5» no simulador | Percebe sem ler tudo? Usa o simulador sozinho?                     |
+| 2   | 6 min | «Cria conta e põe as tuas disciplinas reais deste semestre, com a forma como são avaliadas.»                                    | Disciplinas e modelos de avaliação gravados                      | Sabe os pesos das avaliações? Onde os procura? Percebe os modelos? |
+| 3   | 3 min | «Indica quando podes estudar e um compromisso fixo teu (trabalho, treino…).»                                                    | Horas livres e um compromisso gravados                           | Percebe «períodos»? Encontra «Adicionar compromisso»?              |
+| 4   | 3 min | «O que vais estudar amanhã? Concordas com o plano?» Depois: «Confirma-o.»                                                       | Responde a partir do ecrã «A tua semana» e confirma              | Confia no plano? Percebe porque é que aquilo foi marcado?          |
+| 5   | 3 min | «No painel: quanto precisas para passar a uma disciplina? Regista uma falta noutra.»                                            | Encontra a nota necessária e o contador de faltas                | Quanto tempo demora? Por onde procura primeiro?                    |
 
 ## Perguntas no fim (3 min)
 
