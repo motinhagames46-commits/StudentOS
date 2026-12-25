@@ -50,4 +50,10 @@ O dono pediu uma revisão completa com autorização para publicar. Regra seguid
 
 **Adiado até haver testes com colegas:** funcionalidades novas (tabela «para 10, 12, 14… precisas de», que é a primeira candidata, autoteste nas revisões, hora limite de estudo, guia do Moodle, época de recurso, marcos de trabalhos, semana pesada).
 
-**Próxima sessão técnica:** pedidos em série no painel, teto global de ficheiros na base de dados, limite de JSON antes do login, leituras de documentos em paralelo e fecho gracioso do servidor.
+**Sessão técnica (2026-12-25, commits locais, por publicar):** os cinco pontos adiados eram defeitos reais e estão corrigidos, cada um no seu commit e com um teste que falhava antes; sem migrações. Pormenores em [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+- Painel: os pedidos e as consultas independentes vão ao mesmo tempo (conjunto da página 278 → 150 ms, com 20 ms de ida e volta à base de dados).
+- Ficheiros de documentos: teto de 600 MB em todas as contas juntas, além dos 300 MB por conta (o Neon gratuito dá 1 GB).
+- Rotas privadas: o corpo do pedido só é lido depois da sessão (antes, 2 MB anónimos em `/api/imports`).
+- Leituras de documentos: uma de cada vez, com fila. O segundo documento espera pelo primeiro; com mais memória no Render, sobe-se `MAX_READINGS`.
+- Fecho gracioso com SIGTERM. O `startCommand` do `render.yaml` mudou: ao publicar, confirmar no painel do Render que o Start Command é o novo.
