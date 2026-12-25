@@ -31,7 +31,7 @@ O Render faz deploy a partir do GitHub.
 3. Quando pedir `DATABASE_URL`, cola a connection string do Neon.
 4. **Apply**. O primeiro build demora 3 a 5 minutos.
    - Build: `npm ci --include=dev && npm run build`.
-   - Arranque: o servidor aplica as migrações (`prisma migrate deploy`) e só depois começa a servir.
+   - Arranque: o servidor aplica as migrações (`prisma migrate deploy`) e só depois começa a servir. O comando está no `render.yaml`; se o serviço tiver um **Start Command** escrito à mão no painel (Settings), copia-o de lá, para o servidor receber o SIGTERM e acabar os pedidos a meio em cada publicação.
 5. A aplicação fica em `https://studentos-xxxx.onrender.com`. Confirma que `/api/health` responde `{"status":"ok"}` (só responde assim se a base de dados responder; sem ela dá 503).
 
 Cada `git push` para `main` faz um novo deploy automaticamente.

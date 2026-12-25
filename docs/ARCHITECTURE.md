@@ -209,6 +209,7 @@ Opcional e só para a conta de quem mantém o StudentOS (decisão do dono, 2026-
 ## Deploy
 
 - **Alojamento:** Render (serviço web) com Neon (PostgreSQL), ambos na UE. Ver [`../DEPLOY.md`](../DEPLOY.md).
+- **Fecho gracioso** (`server.ts`): em cada publicação, o Render passa os pedidos para a versão nova, manda SIGTERM à antiga ao fim de 60 s e mata-a 30 s depois ([documentação](https://render.com/docs/deploys)). Com o SIGTERM, o servidor deixa de aceitar ligações, acaba os pedidos a meio (até 20 s; um mais demorado é cortado), fecha o Prisma e sai com código 0. As leituras de documentos não contam: levam minutos e ficam como interrompidas, com «Tentar de novo». O `startCommand` acaba em `exec node …` porque, com `npm start`, o sinal pode ficar na shell e nunca chegar ao servidor (confirmado localmente com `bash`). O `test/shutdown.test.ts` corre o servidor num processo à parte.
 - **Migrações:** são sempre aditivas e correm no arranque (`prisma migrate deploy`). Se uma migração falhar, o processo termina antes de servir pedidos e o deploy fica marcado como falhado.
 
 ## Diferenças em relação ao spec
