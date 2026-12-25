@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
-import express, { type Router } from 'express';
+import express, { type RequestHandler, type Router } from 'express';
 import helmet from 'helmet';
 import { env } from './lib/env.js';
 import { prisma } from './lib/prisma.js';
@@ -68,6 +68,9 @@ export const privateRouters: readonly (readonly [string, Router])[] = [
   ['/', insightsRouter],
 ];
 
+/** Envios que passam dos 100 KB: importações (até 2 MB) e documentos (até 15 MB). */
+const LARGE_UPLOADS = new Set(['/api/imports', '/api/documents']);
+
 /** Tempo máximo do SELECT 1 do /api/health: um Neon suspenso a acordar demora ~1 s; mais do que isto é falha. */
 const HEALTH_DB_TIMEOUT_MS = 5000;
 
@@ -98,19 +101,21 @@ export function createApp() {
     next();
   });
   app.use(helmet());
-  // Limite de 100 KB, exceto nas importações (ficheiro como texto, até 1 MB + envelope JSON). Os documentos
-  // (até 15 MB) só são lidos depois da sessão e dos limites de pedidos, no próprio router.
-  const smallJson = express.json({ limit: '100kb' });
-  const importJson = express.json({ limit: '2mb' });
-  app.use((req, res, next) => {
-    if (req.method === 'POST' && req.path === '/api/imports') return importJson(req, res, next);
-    if (req.method === 'POST' && req.path === '/api/documents') return next();
-    return smallJson(req, res, next);
-  });
   app.use(cookieParser());
 
   const api = express.Router();
   api.use(requireJsonBody);
+
+  // Corpo até 100 KB. Nas rotas privadas só é lido depois da sessão e dos limites de pedidos: um pedido anónimo não
+  // gasta memória. Os dois envios grandes leem o corpo no próprio router, com o seu limite.
+  const smallJson = express.json({ limit: '100kb' });
+  const privateJson: RequestHandler = (req, res, next) => {
+    const large = req.method === 'POST' && req.path === '/' && LARGE_UPLOADS.has(req.baseUrl);
+    if (large) next();
+    else smallJson(req, res, next);
+  };
+  // Na entrada, antes dos limites: o do login conta por email, que vem no corpo.
+  api.use('/auth', smallJson);
 
   // Secção 12.3 — limites de pedidos em camadas (desativados nos outros testes; ver test/rate-limit.test.ts)
   const limits = !env.isTest;
@@ -157,7 +162,7 @@ export function createApp() {
     }
   });
   api.use('/auth', authRouter);
-  for (const [mount, router] of privateRouters) api.use(mount, ...authed, router);
+  for (const [mount, router] of privateRouters) api.use(mount, ...authed, privateJson, router);
   api.use(apiNotFound);
 
   app.use('/api', api);

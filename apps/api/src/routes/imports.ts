@@ -1,6 +1,6 @@
 // Importação de horários (spec §8.2): ficheiro → pré-visualização editável → confirmação explícita.
 // Nada é gravado em ScheduleBlock/Task antes de POST /:id/confirm.
-import { Router } from 'express';
+import express, { Router } from 'express';
 import {
   DEFAULT_TIMEZONE,
   importConfirmSchema,
@@ -83,7 +83,8 @@ function checkContent(kind: 'ICS' | 'CSV', filename: string, content: string) {
 }
 
 // POST /api/imports — analisa o ficheiro e devolve a pré-visualização (sem gravar dados académicos).
-importsRouter.post('/', async (req, res) => {
+// Ficheiro como texto até 1 MB, mais o envelope JSON; lido só depois da sessão e dos limites de pedidos.
+importsRouter.post('/', express.json({ limit: '2mb' }), async (req, res) => {
   const input = parse(importCreateSchema, req.body);
   checkContent(input.kind, input.filename, input.content);
   await expireOldJobs(req.userId);
