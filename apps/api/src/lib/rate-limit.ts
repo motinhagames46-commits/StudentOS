@@ -161,11 +161,13 @@ function loginEmail(req: Request): string | null {
  * tentativa para esse email a cada `baseDelayMs`, a dobrar a cada falha até `maxDelayMs`. Quem chega antes recebe
  * 429 com Retry-After (o pedido não fica preso no servidor). Um login certo ou `windowMs` sem falhas recomeçam a
  * contagem. Em memória, como os outros limites (volta a zero em cada deploy ou adormecimento).
+ * shortcut: quem insistir de muitos IPs ainda atrasa o login do dono da conta; se acontecer, isentar os
+ * dispositivos onde a conta já entrou (cookie próprio).
  */
 export function loginSlowdown({
   freeFailures = 10,
   baseDelayMs = 1000,
-  maxDelayMs = 30_000,
+  maxDelayMs = 5000,
   windowMs = WINDOW_MS,
   now = Date.now,
 }: {
@@ -220,3 +222,9 @@ export function loginSlowdown({
     next();
   };
 }
+
+/**
+ * Limites do login, por esta ordem: um 429 do abrandamento não chega a contar como tentativa falhada de quem o
+ * recebe. Ao contrário, o dono da conta, a insistir com a palavra-passe certa durante um ataque, ficava bloqueado.
+ */
+export const loginLimits = () => [loginSlowdown(), loginLimiter()];

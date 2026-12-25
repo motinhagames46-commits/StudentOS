@@ -10,8 +10,7 @@ import {
   costlyLimiter,
   credentialLimiter,
   generalLimiter,
-  loginLimiter,
-  loginSlowdown,
+  loginLimits,
   registerLimiter,
 } from './lib/rate-limit.js';
 import { requireAuth } from './middleware/auth.js';
@@ -118,7 +117,7 @@ export function createApp() {
   if (limits) {
     api.use(generalLimiter(env.RATE_LIMIT_PER_15_MIN));
     api.post('/auth/register', registerLimiter(env.RATE_LIMIT_REGISTER_PER_HOUR));
-    api.post('/auth/login', loginLimiter(), loginSlowdown());
+    api.post('/auth/login', ...loginLimits());
     const credentials = credentialLimiter();
     // Inclui os códigos de transferência: só as tentativas falhadas contam (adivinhar códigos).
     api.use(['/auth/login', '/me/password', '/transfers/preview', '/transfers/accept'], credentials);
@@ -148,7 +147,8 @@ export function createApp() {
     api.get(['/me/export', '/me/calendar.ics'], requireAuth, costly);
   }
 
-  // O Render usa isto como health check: sem a BD (Neon suspenso por quota, ligação perdida) responde 503.
+  // Estado real, com a BD: sem ela (Neon suspenso por quota, ligação perdida) responde 503. O health check do Render
+  // é «/» de propósito (render.yaml): reiniciar o servidor não traz a BD de volta e tirava do ar a página de entrada.
   api.get('/health', async (_req, res) => {
     if (await databaseResponds()) {
       res.json({ status: 'ok' });

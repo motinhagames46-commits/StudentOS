@@ -10,7 +10,9 @@ services:
     autoDeploy: true
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run db:deploy -w @studentos/api && npm start
-    healthCheckPath: /api/health
+    # Sem a base de dados: se o Neon falhar, a página de entrada e os avisos de erro continuam no ar. O estado com a
+    # base de dados está em /api/health.
+    healthCheckPath: /
     envVars:
       - key: NODE_ENV
         value: production

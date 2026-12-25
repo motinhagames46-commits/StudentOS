@@ -1,19 +1,20 @@
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   accountLimiter,
   credentialLimiter,
   generalLimiter,
   isCloudflareIp,
   loginLimiter,
+  loginLimits,
   loginSlowdown,
   registerLimiter,
 } from '../src/lib/rate-limit.js';
 import { requestId } from '../src/middleware/errors.js';
 
 // Os limitadores estão desligados nos outros testes; aqui são testados numa app mínima com limites baixos.
-function appWith(limiter: express.RequestHandler, status: number | (() => number) = 200) {
+function appWith(limiter: express.RequestHandler | express.RequestHandler[], status: number | (() => number) = 200) {
   const app = express();
   // Como em produção: req.ip é quem ligou ao proxy (último X-Forwarded-For).
   app.set('trust proxy', 1);
@@ -110,6 +111,29 @@ describe('limites de pedidos (secção 12.3)', () => {
   });
 
   describe('logins falhados por email, de qualquer IP (abranda, não bloqueia)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('durante um ataque, o dono da conta pode insistir e entra ao fim de segundos', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: 0 });
+      let status = 401;
+      const app = appWith(loginLimits(), () => status);
+      const login = (ip: string) =>
+        request(app).post('/x').set('X-Forwarded-For', ip).send({ email: 'ana@exemplo.pt', password: 'x' });
+      for (let i = 1; i <= 10; i++) expect((await login(`192.0.2.${i}`)).status).toBe(401);
+      // A dona insiste mais vezes do que o limite por IP + email: nada disto conta como tentativa falhada dela.
+      status = 200;
+      for (let i = 0; i < 12; i++) {
+        const res = await login('198.51.100.7');
+        expect(res.status).toBe(429);
+        expect(res.body.error.message).toMatch(/Espera alguns segundos/);
+        expect(Number(res.headers['retry-after'])).toBeLessThanOrEqual(5);
+      }
+      vi.setSystemTime(5000);
+      expect((await login('198.51.100.7')).status).toBe(200);
+    });
+
     function slowApp(status: () => number) {
       let clock = 0;
       const app = appWith(
