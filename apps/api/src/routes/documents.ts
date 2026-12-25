@@ -324,7 +324,9 @@ documentsRouter.post('/:id/confirm', async (req, res) => {
   if (disciplines.length !== disciplineIds.length) throw notFound('DISCIPLINE_NOT_FOUND', 'Disciplina não encontrada');
 
   const result = await prisma.$transaction(async (tx) => {
-    // Reclama a revisão primeiro: uma segunda confirmação (duplo clique, outro separador) não grava nada.
+    // Tranca já todas as disciplinas, sempre pela mesma ordem: dois pedidos em simultâneo esperam em vez de se bloquearem.
+    await tx.$queryRaw`SELECT id FROM "Discipline" WHERE id = ANY(${disciplineIds}) ORDER BY id FOR UPDATE`;
+    // Reclama a revisão antes de gravar: uma segunda confirmação (duplo clique, outro separador) não grava nada.
     const claimed = await tx.studyDocument.updateMany({
       where: { id, userId: req.userId, NOT: { proposals: { equals: [] } } },
       data: { proposals: [] },

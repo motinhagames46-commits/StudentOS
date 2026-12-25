@@ -2,15 +2,14 @@ import { loginSchema, MIN_PASSWORD_LENGTH, registerSchema } from '@studentos/sha
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { PageTitle } from '../components/PageTitle';
 import { Button, FormError, TextField } from '../components/ui';
 import { FullPageSpinner } from '../components/RequireAuth';
 import { useMe } from '../hooks/useAuth';
-import { usePageTitle } from '../hooks/usePageTitle';
 import { api, ApiError, errorMessage } from '../lib/api';
 import type { User } from '../lib/types';
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  usePageTitle(title);
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
@@ -18,7 +17,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
           <Link to="/" aria-label="StudentOS — página inicial" className="mx-auto mb-4 block size-10">
             <img src="/favicon.svg" alt="" className="size-10" />
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{title}</h1>
+          <PageTitle className="text-2xl font-semibold tracking-tight">{title}</PageTitle>
           <p className="mt-1 text-sm text-stone-500">{subtitle}</p>
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-6">{children}</div>

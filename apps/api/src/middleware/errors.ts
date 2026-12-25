@@ -59,7 +59,9 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
     error = new HttpError(404, 'NOT_FOUND', 'Recurso não encontrado');
   } else if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
-    // Eliminado noutro separador entre a verificação e a gravação: a base de dados recusou a ligação.
+    // Eliminado noutro separador entre a verificação e a gravação: a base de dados recusou a ligação. Fica no registo,
+    // para um defeito do código não passar por isto.
+    logServerError(`[${req.requestId}] ${req.method} ${req.path}`, err);
     error = new HttpError(409, 'CONFLICT', 'Algo ligado a isto foi eliminado entretanto. Recarrega a página.');
   } else if (bodyParserErrorType(err) === 'entity.too.large') {
     error = new HttpError(413, 'PAYLOAD_TOO_LARGE', 'O pedido excede o tamanho máximo permitido');

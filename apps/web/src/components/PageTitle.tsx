@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { useNavigationType } from 'react-router';
 import { usePageTitle } from '../hooks/usePageTitle';
+
+// Distingue «Voltar» da primeira página: para o router, as duas são POP.
+let wentBack = false;
+window.addEventListener('popstate', () => {
+  wentBack = true;
+});
 
 /**
  * Título de uma página da app. Ao mudar de página, o ecrã volta ao topo e o foco vem para aqui, como numa página
@@ -16,12 +22,11 @@ export function PageTitle({
   className: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const { key } = useLocation();
   const navigation = useNavigationType();
   usePageTitle(documentTitle);
 
   useEffect(() => {
-    if (key === 'default') return; // primeira página: o browser já tratou do foco
+    if (navigation === 'POP' && !wentBack) return; // aberta pelo browser: o foco e a posição são os dele
     // Em «Voltar», a posição anterior é reposta pelo browser.
     if (navigation !== 'POP') window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });

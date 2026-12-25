@@ -67,8 +67,8 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
   }
 
   // No telemóvel, os campos opcionais só aparecem depois de haver título: abertos, empurravam a lista de tarefas para
-  // fora do ecrã.
-  const optional = title || initial ? undefined : 'max-sm:hidden';
+  // fora do ecrã. A disciplina escolhida mantém-se para a tarefa seguinte, por isso nunca fica escondida.
+  const optional = title || initial || disciplineId ? undefined : 'max-sm:hidden';
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">

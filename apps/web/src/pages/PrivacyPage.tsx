@@ -1,18 +1,17 @@
 import { Link } from 'react-router';
-import { usePageTitle } from '../hooks/usePageTitle';
+import { PageTitle } from '../components/PageTitle';
 
 /**
  * Página de privacidade (secção 12.4 — transparência RGPD). Descreve só o que o código faz de facto;
  * atualizar sempre que os dados guardados, os prazos de conservação ou o alojamento mudarem.
  */
 export function PrivacyPage() {
-  usePageTitle('Privacidade');
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <Link to="/" className="text-sm text-stone-500 hover:text-stone-900">
         ← Voltar
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-stone-900">Privacidade</h1>
+      <PageTitle className="mt-4 text-2xl font-semibold tracking-tight">Privacidade</PageTitle>
       <div className="mt-6 space-y-4 text-sm leading-relaxed text-stone-700">
         <p>
           O StudentOS é um projeto académico desenvolvido no curso de TPSI do Instituto Politécnico de Viana do Castelo.
@@ -31,9 +30,10 @@ export function PrivacyPage() {
             disponibilidade, planos e sessões de estudo.
           </li>
           <li>
-            Só na conta com acesso à IA: os documentos enviados, as perguntas, os quizzes e as revisões criados a partir
-            deles, e os movimentos e objetivos das Finanças.
+            Só na conta com acesso à IA: os documentos enviados e as perguntas, os quizzes e as revisões criados a
+            partir deles.
           </li>
+          <li>Se os registares, os movimentos e os objetivos de poupança das Finanças.</li>
           <li>
             Para cada sessão iniciada: o navegador e sistema (<em>user-agent</em>), quando começou, a última utilização
             e quando expira. Servem para veres e terminares sessões noutros dispositivos na página Conta.
@@ -45,7 +45,7 @@ export function PrivacyPage() {
           recolheste e a duração do modo foco) e uma marca técnica para recarregar a app uma vez depois de uma
           atualização; não saem do teu dispositivo. O simulador da página de entrada calcula tudo no browser e não envia
           nada. O endereço IP, e o email nas tentativas de entrada falhadas, são usados pela aplicação apenas em
-          memória, durante uma hora no máximo, para limitar abusos; não ficam guardados na base de dados.
+          memória, durante duas horas no máximo, para limitar abusos; não ficam guardados na base de dados.
         </p>
 
         <h2 className="pt-2 text-base font-semibold text-stone-900">Quanto tempo</h2>
@@ -91,7 +91,8 @@ export function PrivacyPage() {
           As funções de IA (Gemini, da Google) estão desligadas e só podem ser ativadas pela conta de quem mantém o
           StudentOS, com consentimento dado na página Integrações. Nas restantes contas, nenhum dado é enviado a
           fornecedores de IA. Quando ativadas, só é enviado o que a pessoa escolhe analisar; nas dicas das Finanças
-          seguem apenas médias mensais por categoria e os valores dos objetivos, sem movimentos soltos nem notas. Os
+          seguem apenas médias mensais (receitas, despesas por categoria e taxa de poupança) e, de cada objetivo, o
+          valor, o que já juntaste e os meses que faltam, sem movimentos soltos, notas nem nomes dos objetivos. Os
           ficheiros dos documentos (fotografias e PDF) ficam guardados para a IA os voltar a ler nas perguntas e nos
           quizzes, até a pessoa apagar o documento; para não os enviar em cada pergunta, a Google guarda uma cópia de
           cada ficheiro durante 48 horas. Guarda-se também a data e a versão do consentimento. Se os documentos não

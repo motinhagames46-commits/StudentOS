@@ -115,7 +115,7 @@ describe('limites de pedidos (secção 12.3)', () => {
       vi.useRealTimers();
     });
 
-    it('durante um ataque, o dono da conta pode insistir e entra ao fim de segundos', async () => {
+    it('depois de falhas de muitos IPs, o dono da conta pode insistir e entra ao fim de segundos', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: 0 });
       let status = 401;
       const app = appWith(loginLimits(), () => status);

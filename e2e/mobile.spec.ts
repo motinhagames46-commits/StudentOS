@@ -52,6 +52,20 @@ test('em Tarefas vê-se logo a lista; a caixa de concluir e as listas de seleç�
   const box = (await checkbox.boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   expect((await page.getByLabel('Ordenar por').boundingBox())!.height).toBeGreaterThanOrEqual(40);
+
+  // Os campos opcionais aparecem com o título; a disciplina que se mantém para a tarefa seguinte fica à vista.
+  const { id } = await apiPost<{ id: number }>(page, '/disciplines', { name: 'Física', code: 'FIS' });
+  await page.reload();
+  const estimate = page.getByLabel(/^Duração/);
+  await expect(estimate).toBeHidden();
+  await page.getByLabel('Nova tarefa').fill('Exercícios');
+  await expect(estimate).toBeVisible();
+  const discipline = page.locator('form').getByLabel('Disciplina');
+  await discipline.selectOption(String(id));
+  await page.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Marcar "Exercícios" como concluída' })).toBeVisible();
+  await expect(discipline).toBeVisible();
+  await expect(discipline).toHaveValue(String(id));
 });
 
 test('tocar numa aula mostra os detalhes no ecrã; «Cancelar só esta» pode desfazer-se', async ({ page }) => {
@@ -65,6 +79,8 @@ test('tocar numa aula mostra os detalhes no ecrã; «Cancelar só esta» pode de
     endAt: `${today}T13:00:00.000Z`,
     repeatWeeklyUntil: until,
   });
+  // A meio da aula: a linha do «agora» passa mesmo por cima dela e não pode apanhar o toque.
+  await page.clock.setFixedTime(`${today}T12:30:00.000Z`);
   await page.goto('/calendario');
   const lesson = page.getByRole('button', { name: /^Aula de Redes,/ });
   await lesson.click();

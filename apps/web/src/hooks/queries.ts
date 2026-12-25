@@ -315,17 +315,23 @@ export function useDeleteBlock() {
   });
 }
 
+/** «Cancelar só esta». O aviso com «Desfazer» sai daqui: aparece mesmo que os detalhes da aula já tenham fechado. */
 export function useSkipOccurrence() {
   const invalidate = useInvalidateCalendar();
+  const restore = useRestoreOccurrence();
+  const toast = useToast();
   return useMutation({
-    mutationFn: ({ id, occurrenceStart }: { id: number; occurrenceStart: string }) =>
+    mutationFn: ({ id, occurrenceStart }: { id: number; occurrenceStart: string; message: string }) =>
       api<unknown>(`/schedule-blocks/${id}/skip`, { method: 'POST', body: { occurrenceStart } }),
-    onSuccess: invalidate,
+    onSuccess: (_, { id, occurrenceStart, message }) => {
+      toast({ message, action: { label: 'Desfazer', onClick: () => restore.mutate({ id, occurrenceStart }) } });
+      return invalidate();
+    },
   });
 }
 
 /** «Desfazer» de «Cancelar só esta». O erro vai num aviso: os detalhes da aula já fecharam. */
-export function useRestoreOccurrence() {
+function useRestoreOccurrence() {
   const invalidate = useInvalidateCalendar();
   const toast = useToast();
   return useMutation({

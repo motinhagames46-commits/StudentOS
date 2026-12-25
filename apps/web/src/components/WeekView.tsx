@@ -7,7 +7,7 @@ import {
   zonedDayKey,
 } from '@studentos/shared';
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useCalendar } from '../hooks/queries';
 import { errorMessage } from '../lib/api';
 import { WEEKDAY_LABELS, formatTime } from '../lib/format';
@@ -94,13 +94,11 @@ export function WeekView({
   extraItems = [],
   onSelect,
   selectedId,
-  header,
 }: {
   /** Itens adicionais (ex.: sessões de estudo planeadas). */
   extraItems?: TimedItem[];
   onSelect?: (id: string, data: CalendarData | undefined) => void;
   selectedId?: string | null;
-  header?: ReactNode;
 }) {
   const todayKey = zonedDayKey(new Date(), TZ);
   const [weekStart, setWeekStart] = useState(() => mondayOf(todayKey));
@@ -204,7 +202,6 @@ export function WeekView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-stone-900 first-letter:uppercase">{monthLabel}</h2>
         <div className="flex items-center gap-1">
-          {header}
           <Button
             variant="ghost"
             onClick={() => {
@@ -310,7 +307,14 @@ function NowLine({ gridStart }: { gridStart: number }) {
   const p = instantToZoned(new Date(), TZ);
   const top = ((p.hour * 60 + p.minute - gridStart * 60) / 60) * HOUR_PX;
   if (top < 0) return null;
-  return <div aria-hidden="true" className="absolute inset-x-0 z-20 border-t-2 border-red-500" style={{ top }} />;
+  // Sem apanhar toques: a linha passa por cima da aula que está a decorrer.
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-red-500"
+      style={{ top }}
+    />
+  );
 }
 
 type Deadline = { id: string; label: string; kind: string; done: boolean; color: string | null };

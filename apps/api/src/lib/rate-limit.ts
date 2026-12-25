@@ -182,6 +182,8 @@ export function loginSlowdown({
   function prune(at: number) {
     for (const [email, entry] of byEmail) if (at - entry.lastFailureAt > windowMs) byEmail.delete(email);
   }
+  // A página de privacidade diz quanto tempo o email fica em memória: apaga-se mesmo sem outro login.
+  setInterval(() => prune(now()), windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const email = loginEmail(req);

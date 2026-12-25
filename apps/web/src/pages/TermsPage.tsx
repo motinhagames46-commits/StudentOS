@@ -1,6 +1,6 @@
 import { TERMS_VERSION } from '@studentos/shared';
 import { Link } from 'react-router';
-import { usePageTitle } from '../hooks/usePageTitle';
+import { PageTitle } from '../components/PageTitle';
 
 const versionDate = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }).format(
   new Date(`${TERMS_VERSION}T12:00:00Z`),
@@ -11,13 +11,12 @@ const versionDate = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'l
  * relevante, atualizar TERMS_VERSION em packages/shared e avisar na app.
  */
 export function TermsPage() {
-  usePageTitle('Termos de utilização');
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <Link to="/" className="text-sm text-stone-600 hover:text-stone-900">
         ← Voltar
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-stone-900">Termos de utilização</h1>
+      <PageTitle className="mt-4 text-2xl font-semibold tracking-tight">Termos de utilização</PageTitle>
       <p className="mt-1 text-sm text-stone-600">Versão de {versionDate}.</p>
       <div className="mt-6 space-y-4 text-sm leading-relaxed text-stone-700">
         <h2 className="pt-2 text-base font-semibold text-stone-900">O que é o StudentOS</h2>

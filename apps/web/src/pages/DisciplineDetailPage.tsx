@@ -105,7 +105,9 @@ export function DisciplineDetailPage() {
                 {d.code}
                 {d.semester ? ` · ${d.semester.label}` : ''}
               </p>
-              <PageTitle className="text-2xl font-semibold tracking-tight">{d.name}</PageTitle>
+              <PageTitle key={d.id} className="text-2xl font-semibold tracking-tight">
+                {d.name}
+              </PageTitle>
               {d.archivedAt && <Badge>Arquivada</Badge>}
             </div>
           </div>

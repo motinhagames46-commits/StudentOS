@@ -14,15 +14,35 @@ test('mudar de página: título do separador, foco no título e ecrã no topo', 
   await expect(page).toHaveTitle('Disciplinas · StudentOS');
   await expect(page.getByRole('heading', { level: 1, name: 'Disciplinas' })).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // «Voltar» devolve a página onde estava, sem saltar para o topo.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Calendário' })).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('as setas mudam o filtro de estado, como em qualquer grupo de opções', async ({ page }) => {
+test('Privacidade, a partir do fundo da página de entrada, abre no topo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Privacidade' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacidade' })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('as setas mudam o filtro das tarefas e a vista do calendário', async ({ page }) => {
   await register(page, 'Quim');
   await page.goto('/tarefas');
   await page.getByRole('radio', { name: 'Por fazer' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Concluídas' })).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Concluídas' })).toBeChecked();
+
+  // No Calendário, mudar de vista troca o conteúdo todo: o foco tem de ficar no controlo.
+  await page.goto('/calendario');
+  await page.getByRole('radio', { name: 'Semana' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Mês' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Semana' })).toBeFocused();
 });
 
 test('com o teclado em ecrã pequeno, o foco nunca fica por baixo das barras', async ({ page }) => {

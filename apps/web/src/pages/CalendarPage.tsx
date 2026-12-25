@@ -6,10 +6,9 @@ import { BlockForm } from '../components/BlockForm';
 import { CalendarView } from '../components/CalendarView';
 import { WeekView } from '../components/WeekView';
 import { useConfirm } from '../components/ConfirmDialog';
-import { useToast } from '../components/Toast';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { Badge, Button, Card, FormError, PageHeader } from '../components/ui';
-import { useDeleteBlock, useRestoreOccurrence, useSkipOccurrence, useUpdateBlock } from '../hooks/queries';
+import { useDeleteBlock, useSkipOccurrence, useUpdateBlock } from '../hooks/queries';
 import { downloadFile, errorMessage } from '../lib/api';
 import { blockKindLabels, formatDate, formatTime, originLabels } from '../lib/format';
 import type { BlockOccurrence, CalendarData } from '../lib/types';
@@ -26,10 +25,9 @@ export function CalendarPage() {
   const [selected, setSelected] = useState<BlockOccurrence | null>(null);
 
   function handleSelect(id: string, data: CalendarData | undefined) {
-    setSelected(data?.blocks.find((b) => b.id === id) ?? null);
+    const block = data?.blocks.find((b) => b.id === id);
+    setSelected(block ? { ...block } : null); // objeto novo: tocar outra vez na mesma aula volta a levar aos detalhes
   }
-
-  const viewToggle = <SegmentedControl label="Vista" options={views} value={view} onChange={setView} />;
 
   return (
     <>
@@ -79,11 +77,14 @@ export function CalendarPage() {
       )}
 
       <Card>
+        {/* Fora das vistas: dentro delas, mudar com as setas desmontava o controlo e perdia o foco. */}
+        <div className="mb-3 flex justify-end">
+          <SegmentedControl label="Vista" options={views} value={view} onChange={setView} />
+        </div>
         {view === 'week' ? (
-          <WeekView onSelect={handleSelect} selectedId={selected?.id ?? null} header={viewToggle} />
+          <WeekView onSelect={handleSelect} selectedId={selected?.id ?? null} />
         ) : (
           <div className="space-y-3">
-            <div className="flex justify-end">{viewToggle}</div>
             <CalendarView />
             <p className="text-xs text-stone-500">
               A vista mensal mostra prazos e avaliações; as aulas aparecem na vista semanal.
@@ -147,25 +148,15 @@ function BlockDetails({ occurrence: o, onClose }: { occurrence: BlockOccurrence;
   const update = useUpdateBlock();
   const remove = useDeleteBlock();
   const skip = useSkipOccurrence();
-  const restore = useRestoreOccurrence();
   const confirm = useConfirm();
-  const toast = useToast();
   const panel = useRef<HTMLDivElement>(null);
 
   // Os detalhes abrem por baixo do calendário: num telemóvel ficavam fora do ecrã, como se o toque não fizesse nada.
-  useEffect(() => panel.current?.focus(), [o.id]);
+  useEffect(() => panel.current?.focus(), [o]);
 
   function handleSkip() {
-    const occurrence = { id: o.blockId, occurrenceStart: o.start };
-    skip.mutate(occurrence, {
-      onSuccess: () => {
-        onClose();
-        toast({
-          message: `«${o.title}» cancelada só em ${formatDate(o.start)}.`,
-          action: { label: 'Desfazer', onClick: () => restore.mutate(occurrence) },
-        });
-      },
-    });
+    const message = `«${o.title}» cancelada só em ${formatDate(o.start)}.`;
+    skip.mutate({ id: o.blockId, occurrenceStart: o.start, message }, { onSuccess: onClose });
   }
 
   async function handleRemove() {

@@ -267,7 +267,11 @@ describe('calendário com aulas (spec §7.5)', () => {
       '2026-11-11T14:30:00.000Z',
     ]);
 
-    // «Desfazer» repõe só essa ocorrência, e só o dono o pode fazer.
+    // «Desfazer» repõe só essa ocorrência (a de 4/11 continua cancelada), e só o dono o pode fazer.
+    await request(app)
+      .post(`/api/schedule-blocks/${block.id}/skip`)
+      .set('Cookie', ines)
+      .send({ occurrenceStart: '2026-11-04T14:30:00.000Z' });
     const undo = (cookie: string[]) =>
       request(app)
         .delete(`/api/schedule-blocks/${block.id}/skip`)
@@ -278,7 +282,11 @@ describe('calendário com aulas (spec §7.5)', () => {
     const restored = await request(app)
       .get('/api/schedule-blocks?from=2026-10-19T00:00:00Z&to=2026-11-30T00:00:00Z')
       .set('Cookie', ines);
-    expect(restored.body).toHaveLength(4);
+    expect(restored.body.map((o: { start: string }) => o.start)).toEqual([
+      '2026-10-21T13:30:00.000Z',
+      '2026-10-28T14:30:00.000Z',
+      '2026-11-11T14:30:00.000Z',
+    ]);
   });
 
   it('a exportação de dados inclui aulas e importações', async () => {
