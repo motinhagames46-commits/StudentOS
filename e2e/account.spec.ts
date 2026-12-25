@@ -1,6 +1,7 @@
 // Conta: mudar a palavra-passe e eliminar a conta (exige email e palavra-passe).
 import { expect, test } from '@playwright/test';
-import { PASSWORD, register, uniqueEmail } from './helpers';
+import { readFile } from 'node:fs/promises';
+import { apiPost, PASSWORD, register, uniqueEmail } from './helpers';
 
 const NEW_PASSWORD = 'outra-frase-ainda-mais-longa';
 
@@ -38,6 +39,27 @@ test('mudar a palavra-passe e eliminar a conta com confirmação', async ({ page
   await page.getByLabel('Palavra-passe').fill(NEW_PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByText(/incorretos/)).toBeVisible();
+});
+
+test('exportar tarefas e avaliações em CSV, incluindo as de disciplinas arquivadas', async ({ page }) => {
+  await register(page, 'Elsa');
+  const { id } = await apiPost<{ id: number }>(page, '/disciplines', { name: 'Física', code: 'FIS' });
+  await apiPost(page, `/disciplines/${id}/assessments`, { name: 'Exame', weight: 62.5, score: 13.5 });
+  await apiPost(page, '/tasks', { title: 'Relatório; versão final', disciplineId: id });
+  await page.request.patch(`/api/disciplines/${id}`, { data: { archived: true } });
+  await page.goto('/conta');
+
+  const save = async (button: string) => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: button }).click(),
+    ]);
+    return { name: download.suggestedFilename(), text: await readFile(await download.path(), 'utf8') };
+  };
+  const tasks = await save('Tarefas (CSV)');
+  expect(tasks.name).toMatch(/^studentos-tarefas-.*\.csv$/);
+  expect(tasks.text).toContain('"Relatório; versão final";;Física;Por fazer;');
+  expect((await save('Avaliações (CSV)')).text).toContain('Física;FIS;Exame;');
 });
 
 test('a página de privacidade é pública e descreve o tratamento real dos dados', async ({ page }) => {

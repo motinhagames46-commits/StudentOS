@@ -6,16 +6,18 @@ import { SessionsCard } from '../components/SessionsCard';
 import { TransferCard } from '../components/TransferCard';
 import { Button, Card, FormError, PageHeader, TextField } from '../components/ui';
 import { useMe } from '../hooks/useAuth';
-import { ApiError, api, downloadFile, errorMessage } from '../lib/api';
+import { ApiError, api, downloadFile, errorMessage, saveFile } from '../lib/api';
+import { assessmentsCsv, tasksCsv } from '../lib/csv';
 import { formatDate } from '../lib/format';
+import type { Discipline, Task } from '../lib/types';
 
-/** Conta: palavra-passe, sessões, exportação e eliminação de dados (RF11 / RF12, RGPD). */
+/** Conta: palavra-passe, sessões, exportação e eliminação de dados (RF11, RF12 e RF18, RGPD). */
 export function AccountPage() {
   const { data } = useMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'export' | 'logout-all' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'export' | 'tasks' | 'assessments' | 'logout-all' | 'delete' | null>(null);
   const [confirmEmail, setConfirmEmail] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -23,11 +25,24 @@ export function AccountPage() {
   if (!data) return null;
   const { user } = data;
 
-  async function exportData() {
-    setBusy('export');
+  async function exportData(kind: 'export' | 'tasks' | 'assessments') {
+    setBusy(kind);
     setMessage(null);
+    const today = new Date().toISOString().slice(0, 10);
+    const saveCsv = (csv: string, name: string) =>
+      saveFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `studentos-${name}-${today}.csv`);
     try {
-      await downloadFile('/me/export', `studentos-export-${new Date().toISOString().slice(0, 10)}.json`);
+      if (kind === 'export') {
+        await downloadFile('/me/export', `studentos-export-${today}.json`);
+      } else if (kind === 'tasks') {
+        saveCsv(tasksCsv(await api<Task[]>('/tasks')), 'tarefas');
+      } else {
+        const lists = await Promise.all([
+          api<Discipline[]>('/disciplines'),
+          api<Discipline[]>('/disciplines?archived=true'),
+        ]);
+        saveCsv(assessmentsCsv(lists.flat()), 'avaliacoes');
+      }
     } catch (err) {
       setMessage(errorMessage(err));
     } finally {
@@ -94,9 +109,20 @@ export function AccountPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-stone-600">Descarrega todos os teus dados em formato JSON.</p>
-              <Button variant="secondary" onClick={exportData} loading={busy === 'export'}>
+              <Button variant="secondary" onClick={() => exportData('export')} loading={busy === 'export'}>
                 Exportar dados
               </Button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-stone-600">Descarrega para abrir no Excel ou no Google Sheets.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => exportData('tasks')} loading={busy === 'tasks'}>
+                  Tarefas (CSV)
+                </Button>
+                <Button variant="secondary" onClick={() => exportData('assessments')} loading={busy === 'assessments'}>
+                  Avaliações (CSV)
+                </Button>
+              </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-stone-600">Termina a sessão em todos os dispositivos.</p>
