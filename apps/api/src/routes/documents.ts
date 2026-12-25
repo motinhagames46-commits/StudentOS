@@ -56,8 +56,15 @@ function checkFiles(files: { filename: string; mimeType: DocumentMimeType; data:
   return decoded;
 }
 
-/** Espaço para ficheiros guardados por conta: a base de dados gratuita é pequena e cheia pararia a app toda. */
+/** Espaço para ficheiros guardados por conta. */
 export const FILE_STORAGE_PER_USER_BYTES = 300 * 1024 * 1024;
+/**
+ * E de todas as contas juntas: o Neon gratuito dá 1 GB por projeto e, cheio, recusa as gravações da app toda. Ficam
+ * 400 MB para o resto dos dados (https://neon.com/docs/introduction/plans, consultado a 2026-12-25).
+ */
+export const FILE_STORAGE_TOTAL_BYTES = 600 * 1024 * 1024;
+/** Chave da tranca (pg_advisory_xact_lock) dos envios de documentos: só um de cada vez conta o espaço e grava. */
+export const DOCUMENT_STORAGE_LOCK = 20261225;
 
 async function findOwnedDocument(userId: number, id: number) {
   const document = await prisma.studyDocument.findFirst({ where: { id, userId } });
@@ -221,15 +228,23 @@ documentsRouter.post('/', requireAi, express.json({ limit: '15mb' }), async (req
   if (input.disciplineId) await findOwnedDiscipline(req.userId, input.disciplineId);
   const incoming = bytes.reduce((sum, b) => sum + b.length, 0);
 
-  // Conta e grava sob a mesma tranca da conta: dois envios em simultâneo não passam juntos do teto.
+  // Conta e grava sob a mesma tranca, comum a todas as contas: dois envios em simultâneo não passam juntos dos tetos.
   const doc = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${req.userId} FOR UPDATE`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${DOCUMENT_STORAGE_LOCK})`;
     const used = await tx.documentFile.aggregate({ where: { userId: req.userId }, _sum: { size: true } });
     if ((used._sum.size ?? 0) + incoming > FILE_STORAGE_PER_USER_BYTES) {
       throw new HttpError(
         413,
         'DOCUMENT_STORAGE_FULL',
         'O espaço para documentos (300 MB) está cheio. Apaga documentos antigos para enviares mais.',
+      );
+    }
+    const all = await tx.documentFile.aggregate({ _sum: { size: true } });
+    if ((all._sum.size ?? 0) + incoming > FILE_STORAGE_TOTAL_BYTES) {
+      throw new HttpError(
+        413,
+        'DOCUMENT_STORAGE_FULL',
+        'O espaço para documentos de todas as contas do StudentOS está cheio. Apaga documentos antigos ou tenta mais tarde.',
       );
     }
     return tx.studyDocument.create({

@@ -4,10 +4,10 @@ import { setAiProviderForTests } from '../src/ai/access.js';
 import { chunkText, sanitizeProposals } from '../src/ai/documents.js';
 import { EMBEDDING_DIMENSIONS } from '../src/ai/provider.js';
 import { app } from '../src/app.js';
-import type { DocumentFile } from '../src/generated/prisma/client.js';
+import type { DocumentFile, Prisma } from '../src/generated/prisma/client.js';
 import { env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
-import { failInterruptedReadings } from '../src/routes/documents.js';
+import { DOCUMENT_STORAGE_LOCK, FILE_STORAGE_TOTAL_BYTES, failInterruptedReadings } from '../src/routes/documents.js';
 import { FakeAiProvider } from './fake-ai.js';
 import { createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 
@@ -154,6 +154,53 @@ describe('POST /api/documents', () => {
     expect(full.status).toBe(413);
     expect(full.body.error.code).toBe('DOCUMENT_STORAGE_FULL');
     expect(fake.requests).toHaveLength(0);
+  });
+
+  describe('teto de todas as contas juntas (a base de dados gratuita é partilhada)', () => {
+    /** Ficheiro de uma terceira conta que só deixa `free` bytes (o teto conta o tamanho registado, não o conteúdo). */
+    async function fillExcept(free: number, tx: Prisma.TransactionClient = prisma) {
+      const { id: userId } = await tx.user.create({
+        data: { name: 'Terceiro', email: 'terceiro@exemplo.pt', passwordHash: 'x' },
+      });
+      const size = FILE_STORAGE_TOTAL_BYTES - free;
+      const file = {
+        ordinal: 0,
+        filename: 'g.pdf',
+        mimeType: 'application/pdf',
+        size,
+        data: new Uint8Array(1),
+        userId,
+      };
+      await tx.studyDocument.create({ data: { title: 'Grande', source: 'PDF', userId, files: { create: file } } });
+    }
+
+    it('aceita o que cabe à justa e recusa o que já não cabe, sem guardar nada', async () => {
+      await fillExcept(10); // a fotografia tem 10 bytes
+      const fits = await upload(owner, [extraction()]);
+      expect(fits.status).toBe(202);
+      await readDone(fits.body.id);
+
+      const full = await upload(owner, [extraction()]);
+      expect(full.status).toBe(413);
+      expect(full.body.error).toMatchObject({
+        code: 'DOCUMENT_STORAGE_FULL',
+        message: expect.stringMatching(/todas as contas/),
+      });
+      expect(fake.requests).toHaveLength(0);
+      expect(await prisma.studyDocument.count({ where: { userId: await userIdOf('dono') } })).toBe(1);
+    });
+
+    it('um envio espera pelo de outra conta que ainda está a ser gravado', async () => {
+      const [res] = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${DOCUMENT_STORAGE_LOCK})`;
+        await fillExcept(9, tx);
+        // O envio começa com a gravação da outra conta por confirmar: tem de esperar por ela para contar o espaço.
+        const pending = upload(owner, [extraction()]).then((r) => r);
+        await new Promise((r) => setTimeout(r, 300));
+        return [pending]; // dentro de uma lista: sozinha, a transação esperava por ela e não acabava
+      });
+      expect((await res).status).toBe(413);
+    });
   });
 
   it('uma leitura parada há mais de 15 min (servidor reiniciado) passa a FAILED', async () => {
