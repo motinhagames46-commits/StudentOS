@@ -19,17 +19,14 @@ import {
   type StudyDocumentSummary,
   type StudyDocumentView,
 } from '@studentos/shared';
-import { aiProvider } from '../ai/access.js';
 import { forgetUploadedCopies, liveUploadedCopies } from '../ai/document-parts.js';
-import { AiError } from '../ai/provider.js';
-import { chunkText, embedChunks, extractDocument } from '../ai/documents.js';
+import { failStaleReadings, startReading } from '../ai/readings.js';
 import type { StudyDocument } from '../generated/prisma/client.js';
 import { lockedWeightSum } from '../lib/grades.js';
 import { HttpError, notFound, parse, validationError } from '../lib/http.js';
 import { findOwnedDiscipline } from '../lib/ownership.js';
 import { prisma } from '../lib/prisma.js';
 import { requireAi } from '../middleware/ai.js';
-import { logServerError } from '../middleware/errors.js';
 
 export const documentsRouter = Router();
 
@@ -135,91 +132,6 @@ async function view(userId: number, doc: StudyDocument): Promise<StudyDocumentVi
   return { ...summary(doc), text: doc.text, proposals: views };
 }
 
-/** Uma leitura parada há mais do que isto foi interrompida (o servidor reiniciou ou adormeceu a meio). */
-const STALE_PROCESSING_MS = 15 * 60 * 1000;
-
-const INTERRUPTED = 'A leitura foi interrompida (a app foi atualizada ou reiniciada). Carrega em «Tentar de novo».';
-
-/** Limpeza preguiçosa (o plano gratuito não tem tarefas agendadas), como nas importações. */
-async function failStaleReadings(userId: number) {
-  await prisma.studyDocument.updateMany({
-    where: { userId, status: 'PROCESSING', updatedAt: { lt: new Date(Date.now() - STALE_PROCESSING_MS) } },
-    data: { status: 'FAILED', failureReason: INTERRUPTED },
-  });
-}
-
-/**
- * No arranque do servidor: as leituras correm em memória, por isso as que estavam a meio morreram com o processo
- * anterior (um deploy, por exemplo). Ficam logo FAILED, em vez de esperarem 15 min. Se o processo antigo ainda as
- * acabar durante a troca, o resultado dele (READY) prevalece.
- */
-export function failInterruptedReadings() {
-  return prisma.studyDocument.updateMany({
-    where: { status: 'PROCESSING' },
-    data: { status: 'FAILED', failureReason: INTERRUPTED },
-  });
-}
-
-type UploadFile = { filename: string; mimeType: DocumentMimeType; data: string };
-
-/**
- * Lê o documento com a IA e grava o resultado. Corre depois de responder ao pedido: com raciocínio alto, a
- * leitura leva minutos. Nunca lança: uma falha fica no documento (FAILED e o motivo) para o estudante ver.
- */
-async function readDocument(id: number, userId: number, files: UploadFile[]) {
-  try {
-    const ai = aiProvider();
-    if (!ai) throw new AiError('AI_UNAVAILABLE', 'A IA deixou de estar configurada no servidor.');
-    const parts = files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } }));
-    const extracted = await extractDocument(ai, parts, zonedDayKey(new Date(), DEFAULT_TIMEZONE));
-    if (!extracted.text) {
-      throw new HttpError(
-        422,
-        'DOCUMENT_EMPTY',
-        'Não foi possível ler texto neste documento. Tenta uma fotografia mais nítida.',
-      );
-    }
-    const chunks = chunkText(extracted.text);
-    const vectors = await embedChunks(ai, chunks);
-    // Se o documento foi apagado entretanto, a transação falha e não fica nada para trás.
-    await prisma.$transaction([
-      prisma.documentChunk.createMany({
-        data: chunks.map((content, ordinal) => ({
-          documentId: id,
-          ordinal,
-          content,
-          embedding: vectors[ordinal]!,
-          embeddingModel: ai.embeddingModel,
-          userId,
-        })),
-      }),
-      prisma.studyDocument.update({
-        where: { id },
-        data: {
-          status: 'READY',
-          title: extracted.title || undefined,
-          pageCount: extracted.pageCount || files.length,
-          text: extracted.text,
-          proposals: extracted.proposals as object[],
-        },
-      }),
-    ]);
-  } catch (err) {
-    const known = err instanceof AiError || err instanceof HttpError;
-    // Da IA fica só o detalhe seguro; um documento sem texto não é erro do servidor.
-    if (!(err instanceof HttpError)) logServerError(`Leitura do documento ${id}`, err);
-    await prisma.studyDocument
-      .updateMany({
-        where: { id, status: 'PROCESSING' },
-        data: {
-          status: 'FAILED',
-          failureReason: known ? err.message : 'Ocorreu um erro inesperado ao ler o documento. Tenta outra vez.',
-        },
-      })
-      .catch((e: unknown) => logServerError(`Leitura do documento ${id}`, e));
-  }
-}
-
 // POST /api/documents — recebe o documento e começa a lê-lo em segundo plano (202); o estado vê-se no GET.
 // Até 10 MB em base64 (mais um terço), lidos só depois da sessão, dos limites de pedidos e do acesso à IA.
 documentsRouter.post('/', requireAi, express.json({ limit: '15mb' }), async (req, res) => {
@@ -268,7 +180,7 @@ documentsRouter.post('/', requireAi, express.json({ limit: '15mb' }), async (req
       },
     });
   });
-  void readDocument(doc.id, req.userId, input.files);
+  startReading({ id: doc.id, userId: req.userId }, input.files);
   res.status(202).json(await view(req.userId, doc));
 });
 
@@ -279,12 +191,7 @@ documentsRouter.post('/:id/read', requireAi, async (req, res) => {
   const notFailed = () =>
     new HttpError(409, 'DOCUMENT_NOT_FAILED', 'Este documento já está a ser lido ou já foi lido.');
   if (doc.status !== 'FAILED') throw notFailed();
-  const files = await prisma.documentFile.findMany({
-    where: { documentId: doc.id, userId: req.userId },
-    orderBy: { ordinal: 'asc' },
-    select: { filename: true, mimeType: true, data: true },
-  });
-  if (files.length === 0) {
+  if ((await prisma.documentFile.count({ where: { documentId: doc.id, userId: req.userId } })) === 0) {
     throw new HttpError(
       409,
       'DOCUMENT_FILE_MISSING',
@@ -297,15 +204,7 @@ documentsRouter.post('/:id/read', requireAi, async (req, res) => {
     data: { status: 'PROCESSING', failureReason: null },
   });
   if (claimed.count === 0) throw notFailed();
-  void readDocument(
-    doc.id,
-    req.userId,
-    files.map((f) => ({
-      filename: f.filename,
-      mimeType: f.mimeType as DocumentMimeType,
-      data: Buffer.from(f.data).toString('base64'),
-    })),
-  );
+  startReading({ id: doc.id, userId: req.userId });
   res.status(202).json(await view(req.userId, await findOwnedDocument(req.userId, doc.id)));
 });
 

@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setAiProviderForTests } from '../src/ai/access.js';
 import { chunkText, sanitizeProposals } from '../src/ai/documents.js';
 import { EMBEDDING_DIMENSIONS } from '../src/ai/provider.js';
+import { failInterruptedReadings } from '../src/ai/readings.js';
 import { app } from '../src/app.js';
 import type { DocumentFile, Prisma } from '../src/generated/prisma/client.js';
 import { env } from '../src/lib/env.js';
 import { prisma } from '../src/lib/prisma.js';
-import { DOCUMENT_STORAGE_LOCK, FILE_STORAGE_TOTAL_BYTES, failInterruptedReadings } from '../src/routes/documents.js';
+import { DOCUMENT_STORAGE_LOCK, FILE_STORAGE_TOTAL_BYTES } from '../src/routes/documents.js';
 import { FakeAiProvider } from './fake-ai.js';
 import { createUserAndLogin, resetDb, userIdOf } from './helpers.js';
 

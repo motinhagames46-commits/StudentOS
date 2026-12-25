@@ -1,6 +1,6 @@
+import { failInterruptedReadings } from './ai/readings.js';
 import { app } from './app.js';
 import { env } from './lib/env.js';
-import { failInterruptedReadings } from './routes/documents.js';
 
 const server = app.listen(env.PORT, () => {
   console.log(`API StudentOS em http://localhost:${env.PORT} (${env.NODE_ENV})`);
