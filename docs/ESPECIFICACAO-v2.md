@@ -319,6 +319,8 @@ erDiagram
 
 ### 8.3 Diagrama de sequência — criação de tarefa
 
+> Na implementação, `requireAuth` procura a sessão na base de dados em vez de validar um JWT (Anexo D).
+
 O diagrama mostra a verificação de posse da disciplina (RN10), que impede o acesso a dados de outros utilizadores (IDOR).
 
 ```mermaid
@@ -661,6 +663,8 @@ As migrações ficam versionadas no Git (`prisma/migrations/`). As migrações j
 | GET                  | `/api/study-sessions?from=&to=`         | Lista sessões                                                                                                         | RF13       |
 
 > Usa-se `PATCH` (atualização parcial) em vez de `PUT`, porque o frontend envia só os campos alterados (ex.: marcar uma tarefa como concluída). A documentação completa é gerada em **OpenAPI** a partir dos esquemas Zod (ex.: `zod-to-openapi`) e fica disponível em `/api/docs` em desenvolvimento.
+>
+> **Não implementado:** não há OpenAPI. A lista de endpoints reais está em [`API.md`](API.md) (Anexo D).
 
 ### 11.3 Exemplo
 
@@ -703,6 +707,8 @@ Referência principal: **OWASP Top 10** e as _cheat sheets_ da OWASP sobre auten
 
 ### 12.2 Sessão e JWT
 
+> **Implementado de outra forma:** sessões no servidor, sem JWT nem `JWT_SECRET` (Anexo D). O texto abaixo é a proposta original.
+
 - JWT assinado com HS256, com o segredo `JWT_SECRET` (≥ 32 bytes aleatórios) em variável de ambiente. Nunca vai para o Git.
 - _Payload_ mínimo: `{ sub: userId, tv: tokenVersion, iat, exp }`. Validade: 7 dias.
 - Enviado em cookie `sid` com `HttpOnly; Secure; SameSite=Lax; Path=/`. O token **não** é guardado em `localStorage`.
@@ -710,6 +716,8 @@ Referência principal: **OWASP Top 10** e as _cheat sheets_ da OWASP sobre auten
 - Proteção CSRF: `SameSite=Lax` + aceitar apenas `Content-Type: application/json` nas rotas que alteram dados.
 
 ### 12.3 API
+
+> Os limites de pedidos reais são outros e o Dependabot não está ativo (Anexo D).
 
 | Medida                  | Implementação                                                                                                                                                                    |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -858,6 +866,8 @@ it('mostra o título de cada tarefa e o estado vazio', () => {
 ## 15. CI/CD e alojamento
 
 ### 15.1 Integração contínua
+
+> O ficheiro real é [`ci.yml`](../.github/workflows/ci.yml): sem `JWT_SECRET` e sem medir cobertura (Anexo D).
 
 ```yaml
 # .github/workflows/ci.yml
@@ -1115,4 +1125,21 @@ As decisões técnicas e as diferenças em relação a esta especificação est�
 - **«Em risco»:** disciplina em curso cuja média atual, arredondada como a nota final, fica abaixo da nota de aprovação.
 - **«Começar agora»** aceita a sugestão e inicia logo uma sessão de foco (ligada à sessão planeada, quando a há).
 - **Exportar para o meu calendário** (`.ics`): ficheiro descarregado com a sessão, sem link público de subscrição; avaliações e prazos como eventos de dia inteiro, porque os formulários só pedem a data.
-- **Plano automático com avaliações sem datas nem tempo de estudo** (outubro de 2026): ritmo pelos ECTS (DL 42/2005, 25 h/ECTS − aulas, × peso), calculado e nunca gravado; sem ECTS, o plano diz o que falta.
+- **Plano automático com avaliações sem datas nem tempo de estudo:** ritmo predefinido de 60 h por disciplina × peso, calculado e nunca gravado. Substituiu, a 2026-11-02, o ritmo pelos ECTS de outubro.
+
+### Onde o código difere deste documento (revisto a 2026-12-25)
+
+O corpo do documento fica como foi proposto. Quando o código seguiu outro caminho, vale esta tabela.
+
+| Secção                       | Proposta                                                                  | O que está implementado                                                                                                                              | Porquê                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| RN08, RF16                   | Média global ponderada por ECTS                                           | Não incluída; os ECTS deixaram de aparecer na interface                                                                                              | Decisão do dono (2026-11-02): sem ECTS preenchidos, daria um número errado com ar oficial |
+| §8.2, §8.3, §9, §10.1, §12.2 | JWT em cookie, `tokenVersion`                                             | Token opaco em cookie; a tabela `UserSession` guarda só o hash SHA-256. `tokenVersion` ficou no schema sem uso                                       | Logout real e revogação por dispositivo; as migrações são só aditivas                     |
+| §11.2                        | OpenAPI em `/api/docs`                                                    | [`API.md`](API.md), escrito à mão                                                                                                                    | Um só cliente, no mesmo repositório                                                       |
+| §12.3                        | 10 tentativas por IP em `/api/auth/*` e 300 pedidos por IP, a cada 15 min | Por 15 min: 2000 pedidos por IP e 600 por conta, 10 logins falhados por IP e email, 30 operações pesadas por conta. Por hora: 20 contas novas por IP | Uma turma no mesmo Wi-Fi partilha o IP                                                    |
+| §12.3                        | Dependabot ativo                                                          | `npm audit` antes de cada push ([`quality.md`](quality.md#dependências-e-entrega))                                                                   | Por ativar no GitHub                                                                      |
+| §12.4                        | Contacto do responsável na página de privacidade                          | Em falta                                                                                                                                             | Só o dono o pode indicar ([`decisoes-pendentes.md`](decisoes-pendentes.md))               |
+| §15.1                        | `npm test -- --coverage`                                                  | Testes sem medição de cobertura                                                                                                                      | As percentagens de §14 (RNF08) não estão provadas                                         |
+| §15.2                        | Migração na build                                                         | Migração no arranque (`render.yaml`)                                                                                                                 | Cada versão migra a base de dados antes de receber pedidos                                |
+
+A mais do que este documento descreve: horário com importação, planeador, modo foco, faltas, transferência entre contas, exportação `.ics` e, só para contas autorizadas, a IA. A lista completa, com os testes de cada uma, está no [`README`](../README.md#estado-da-entrega-spec-19).

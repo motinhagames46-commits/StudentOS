@@ -65,7 +65,7 @@ export default defineConfig({
         NODE_ENV: 'production',
         PORT: String(PORT),
         DATABASE_URL,
-        // Todos os testes vêm do mesmo IP: o limite geral de produção (300/15 min) bloquearia a suite.
+        // Todos os testes vêm do mesmo IP: o limite geral de produção (2000/15 min) bloquearia a suite.
         // O limite de tentativas de palavra-passe mantém-se igual ao de produção.
         RATE_LIMIT_PER_15_MIN: '10000',
         RATE_LIMIT_REGISTER_PER_HOUR: '10000',

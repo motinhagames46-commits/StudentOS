@@ -57,7 +57,7 @@ Os do spec (§6 histórias de utilizador e §19 da especificação de implementa
 
 ## Próxima entrega
 
-Verificar os cinco passos da IA com a chave real do Gemini (documentos, assistente, quizzes, dicas de poupança). Outros candidatos: os itens adiados registados em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e no README (datas aproximadas em lote, PWA). Outros candidatos: os itens adiados registados em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e no README (datas aproximadas em lote, PWA).
+Verificar os cinco passos da IA com a chave real do Gemini (documentos, assistente, quizzes, dicas de poupança). Outros candidatos: os itens adiados registados em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e no README (datas aproximadas em lote, PWA).
 
 ## Manutenção
 

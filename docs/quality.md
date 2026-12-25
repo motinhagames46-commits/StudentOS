@@ -18,8 +18,8 @@ Testes isolados: `npm test -w @studentos/api -- test/planner.test.ts`. Os testes
 
 ## Regras de base
 
-- TypeScript `strict`; Zod nos limites (pedidos, ambiente); autorização por proprietário no backend (404 para recursos de outros).
-- Ficheiros até **350 linhas** (`quality/max-lines`, em **aviso**): 6 ficheiros legados acima do limite a 2026-10-24 — `ImportPage.tsx` (626), `planner.ts` (485), `PlanPage.tsx` (460), `WeekView.tsx` (376), `queries.ts` (374), `schemas.ts` (353). Plano: dividir por responsabilidade quando se mexer neles (prompt 09 do toolkit), sem reformatar o resto; passar a erro quando a contagem chegar a 0.
+- TypeScript `strict`; Zod nos pedidos (o ambiente é validado à mão em `lib/env.ts`); autorização por proprietário no backend (404 para recursos de outros).
+- Ficheiros até **350 linhas** (`quality/max-lines`, em **aviso**): 7 ficheiros acima do limite a 2026-12-25 — `queries.ts` (633), `ImportPage.tsx` (629), `planner.ts` (485), `PlanPage.tsx` (475), `documents.ts` (396), `WeekView.tsx` (374), `schemas.ts` (365). Plano: dividir por responsabilidade quando se mexer neles (prompt 09 do toolkit), sem reformatar o resto; passar a erro quando a contagem chegar a 0.
 - Sem `console.*` direto (`quality/no-direct-console`, em **erro**, 0 violações) fora de `apps/api/src/middleware/errors.ts` (erros inesperados com `requestId`) e `apps/api/src/server.ts` (arranque). Testes isentos.
 - `quality/no-direct-data-access` **não se aplica**: a web é um pacote separado sem acesso ao Prisma; na API o acesso a dados é feito nas rotas e em `lib/`, por desenho.
 - Lint com tipos: `no-floating-promises` e `no-misused-promises` em **erro** na API, no `shared` e nos E2E (0 violações) e em **aviso** na web — 44 casos legados (37 `no-misused-promises`, sobretudo `onSubmit={async …}`; 7 `no-floating-promises`). Plano: corrigir por ecrã quando for tocado (envolver em `void`/handlers síncronos) e passar a web a erro com 0.
@@ -47,4 +47,4 @@ Modo: **adaptação nativa** do método inspirado no Harness2 (prompt 15 do tool
 
 ## Dependências e entrega
 
-`npm audit` a 2026-10-24: 0 vulnerabilidades depois de `npm audit fix` (body-parser 2.0.0–2.3.0 → 2.4.0, alta, negação de serviço; fast-uri → 3.1.9, moderada). Lint e build verdes não significam audit limpo. As verificações são comandos explícitos: sem hooks Git, bloqueios de push ou exigências de branch. A CI (`.github/workflows/ci.yml`) corre os mesmos comandos, mas está parada pela faturação da conta; a bateria local é a barreira antes de cada push (que publica no Render).
+`npm audit` a 2026-12-25: 0 críticas, 4 altas e 8 moderadas (eram 2 críticas, 6 altas e 10 moderadas; resolvidas com react-router 8.5.5, vite 8.3.7 e transitivas). As que restam vêm do CLI do Prisma (`effect`, `mysql2`: a app usa só PostgreSQL e o CLI só corre nas migrações) e do lint (`minimatch`); a correção pede versões principais novas, por rever à parte. Até lá, o passo `npm audit --audit-level=high` da CI falha. Lint e build verdes não significam audit limpo. As verificações são comandos explícitos: sem hooks Git, bloqueios de push ou exigências de branch. A CI (`.github/workflows/ci.yml`) corre os mesmos comandos, mas está parada pela faturação da conta; a bateria local é a barreira antes de cada push (que publica no Render).
