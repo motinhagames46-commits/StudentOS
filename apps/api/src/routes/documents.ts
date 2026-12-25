@@ -11,7 +11,6 @@ import {
   exceedsWeightLimit,
   idParamSchema,
   startOfZonedDay,
-  weightSum,
   zonedDayKey,
   zonedToInstant,
   type DocumentMimeType,
@@ -25,6 +24,7 @@ import { forgetUploadedCopies, liveUploadedCopies } from '../ai/document-parts.j
 import { AiError } from '../ai/provider.js';
 import { chunkText, embedChunks, extractDocument } from '../ai/documents.js';
 import type { StudyDocument } from '../generated/prisma/client.js';
+import { lockedWeightSum } from '../lib/grades.js';
 import { HttpError, notFound, parse, validationError } from '../lib/http.js';
 import { findOwnedDiscipline } from '../lib/ownership.js';
 import { prisma } from '../lib/prisma.js';
@@ -358,13 +358,7 @@ documentsRouter.post('/:id/confirm', async (req, res) => {
         if (!count) throw notFound('ASSESSMENT_NOT_FOUND', 'Avaliação não encontrada');
         counts.updated++;
       } else {
-        // Tranca a disciplina: duas confirmações em simultâneo não somam pesos lidos antes da outra gravar.
-        await tx.$queryRaw`SELECT id FROM "Discipline" WHERE id = ${item.disciplineId} FOR UPDATE`;
-        const existing = await tx.assessment.findMany({
-          where: { disciplineId: item.disciplineId! },
-          select: { weight: true },
-        });
-        const current = weightSum(existing.map((a) => ({ weight: a.weight, score: null })));
+        const current = await lockedWeightSum(tx, item.disciplineId!);
         if (exceedsWeightLimit(current, item.weight!)) {
           const code = disciplines.find((x) => x.id === item.disciplineId)?.code ?? '';
           const formatted = current.toLocaleString('pt-PT', { maximumFractionDigits: 2 });

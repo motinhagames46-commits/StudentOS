@@ -6,10 +6,9 @@ import {
   exceedsWeightLimit,
   gradesQuerySchema,
   idParamSchema,
-  weightSum,
 } from '@studentos/shared';
 import { z } from 'zod';
-import { gradeSummary } from '../lib/grades.js';
+import { gradeSummary, lockedWeightSum } from '../lib/grades.js';
 import { HttpError, parse, validationError } from '../lib/http.js';
 import { findOwnedDiscipline, findOwnedSemester } from '../lib/ownership.js';
 import { prisma } from '../lib/prisma.js';
@@ -130,8 +129,7 @@ disciplinesRouter.post('/:id/assessments', async (req, res) => {
   await findOwnedDiscipline(req.userId, id);
 
   const assessment = await prisma.$transaction(async (tx) => {
-    const existing = await tx.assessment.findMany({ where: { disciplineId: id }, select: { weight: true } });
-    const current = weightSum(existing.map((a) => ({ weight: a.weight, score: null })));
+    const current = await lockedWeightSum(tx, id);
     if (exceedsWeightLimit(current, input.weight)) {
       throw weightError(current);
     }

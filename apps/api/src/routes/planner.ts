@@ -166,11 +166,22 @@ plannerRouter.post('/:id/confirm', async (req, res) => {
   // e as revisões também, se entretanto já não houver perguntas devidas.
   const reviewsDue = context.input.items.some((i) => i.type === 'review');
   const sessions = proposal.sessions.filter((s) => new Date(s.start) >= now && (s.type !== 'review' || reviewsDue));
+  // Uma tarefa ou avaliação eliminada, concluída ou que mudou de disciplina já não tem o lugar que a proposta lhe deu.
+  const gone = sessions.some(
+    (s) =>
+      s.type !== 'review' &&
+      !context.input.items.some((i) => i.type === s.type && i.id === s.itemId && i.disciplineId === s.disciplineId),
+  );
   const stale =
+    gone ||
     sessions.some((s) => context.busy.some((b) => overlaps(b, { start: new Date(s.start), end: new Date(s.end) }))) ||
     removals.some((r) => !context.replaceable.some((c) => c.id === r.id));
   if (stale) {
-    throw new HttpError(409, 'PLAN_STALE', 'O calendário mudou desde a pré-visualização. Gera um novo plano.');
+    throw new HttpError(
+      409,
+      'PLAN_STALE',
+      'O calendário ou as tarefas mudaram desde a pré-visualização. Gera um novo plano.',
+    );
   }
 
   const result = await prisma.$transaction(async (tx) => {

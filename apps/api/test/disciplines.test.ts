@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
+import { prisma } from '../src/lib/prisma.js';
 import { PASSWORD, createUserAndLogin, resetDb } from './helpers.js';
 
 let cookie: string[];
@@ -41,6 +42,33 @@ describe('avaliações (HU02)', () => {
     const { body: b } = await addAssessment({ name: 'B', weight: 50 });
     const res = await request(app).patch(`/api/assessments/${b.id}`).set('Cookie', cookie).send({ weight: 60 });
     expect(res.status).toBe(400);
+  });
+
+  it('pedidos ao mesmo tempo não passam dos 100%, a criar nem a editar', async () => {
+    const created = await Promise.all([70, 30, 30].map((weight, i) => addAssessment({ name: `A${i}`, weight })));
+    expect(created.map((r) => r.status)).toContain(400);
+    const total = async () => {
+      const { body } = await request(app).get(`/api/disciplines/${disciplineId}/assessments`).set('Cookie', cookie);
+      return (body as { weight: number }[]).reduce((sum, a) => sum + a.weight, 0);
+    };
+    expect(await total()).toBeLessThanOrEqual(100);
+
+    await prisma.assessment.deleteMany({ where: { disciplineId } });
+    const ids: number[] = [];
+    for (const name of ['B1', 'B2', 'B3']) ids.push((await addAssessment({ name, weight: 10 })).body.id as number);
+    await Promise.all(
+      ids.map((id) => request(app).patch(`/api/assessments/${id}`).set('Cookie', cookie).send({ weight: 60 })),
+    );
+    expect(await total()).toBeLessThanOrEqual(100);
+  });
+
+  it('a avaliação de outra pessoa não existe para mim: nem editar nem eliminar', async () => {
+    const { body: mine } = await addAssessment({ name: 'Exame', weight: 50, score: 14 });
+    const { cookie: bob } = await createUserAndLogin('bob');
+    const url = `/api/assessments/${mine.id}`;
+    expect((await request(app).patch(url).set('Cookie', bob).send({ score: 0 })).status).toBe(404);
+    expect((await request(app).delete(url).set('Cookie', bob)).status).toBe(404);
+    expect(await prisma.assessment.findUnique({ where: { id: mine.id } })).toMatchObject({ score: 14 });
   });
 
   it('avaliação sem nota fica pendente e não conta para a média', async () => {

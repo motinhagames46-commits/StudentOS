@@ -192,6 +192,27 @@ describe('confirmação e replaneamento', () => {
     expect((await request(app).post(`/api/planner/${next.id}/confirm`).set('Cookie', ines)).status).toBe(410);
   });
 
+  it('recusa (409) sem gravar nada se uma tarefa da proposta foi eliminada, concluída ou perdeu a disciplina', async () => {
+    await setAvailability(ines);
+    const changes = [
+      (id: number) => prisma.task.delete({ where: { id } }),
+      (id: number) => prisma.task.update({ where: { id }, data: { status: 'DONE' } }),
+      () => prisma.discipline.delete({ where: { id: disciplineId } }),
+    ];
+    for (const change of changes) {
+      const { body: task } = await createTask(ines, { estimatedMinutes: 100, dueDate: iso(3 * DAY) });
+      const { body: plan } = await preview(ines, { from: tomorrow() });
+      expect(plan.proposal.sessions.length).toBeGreaterThan(0);
+      await change(task.id as number);
+      const res = await request(app).post(`/api/planner/${plan.id}/confirm`).set('Cookie', ines);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('PLAN_STALE');
+      expect(await prisma.plannedSession.count()).toBe(0);
+      expect(await prisma.studyPlan.findUnique({ where: { id: plan.id } })).toMatchObject({ status: 'DRAFT' });
+      await prisma.task.deleteMany({ where: { userId: inesUserId } });
+    }
+  });
+
   it('concluir regista minutos reais sem concluir a tarefa; sessões concluídas ficam protegidas', async () => {
     const { task } = await confirmedPlan();
     const past = await prisma.plannedSession.create({

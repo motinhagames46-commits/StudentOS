@@ -48,7 +48,7 @@ e2e               Playwright + axe-core, contra o build de produção
 - Todas as consultas filtram pelo `userId` da sessão.
 - Para recursos aninhados, os helpers `findOwned*` (`lib/ownership.ts`) verificam o proprietário antes de qualquer alteração.
 - Um recurso de outro utilizador responde **404**, para não revelar que existe.
-- Os testes de isolamento (404) cobrem autenticação, semestres, disciplinas, tarefas, importação, planeador e sessões de estudo.
+- Os testes de isolamento (404) cobrem semestres, disciplinas, avaliações, tarefas, horário, importação, planeador, sessões de estudo, documentos, quizzes e finanças.
 
 ## Erros e observabilidade
 
@@ -126,7 +126,7 @@ Até 2026-11-02 o orçamento vinha dos ECTS (ECTS × 25 h − horas de aula). O 
 **Ciclo de vida:**
 
 - Cada proposta é um `StudyPlan` em estado `DRAFT` que dura 30 minutos.
-- Na confirmação, a proposta é revalidada contra o estado atual da base de dados: 409 `PLAN_STALE` se algo mudou, 410 `PLAN_EXPIRED` se expirou. As sessões que entretanto começaram ficam de fora, em vez de anularem a proposta. A transação começa por reclamar a proposta (`DRAFT` → `CONFIRMED`), para dois pedidos simultâneos não criarem as sessões duas vezes; no questionário, uma proposta que já não vale mostra «Gerar de novo».
+- Na confirmação, a proposta é revalidada contra o estado atual da base de dados: 409 `PLAN_STALE` se algo mudou (um evento por cima, ou uma tarefa ou avaliação eliminada, concluída ou noutra disciplina), 410 `PLAN_EXPIRED` se expirou. As sessões que entretanto começaram ficam de fora, em vez de anularem a proposta. A transação começa por reclamar a proposta (`DRAFT` → `CONFIRMED`), para dois pedidos simultâneos não criarem as sessões duas vezes; no questionário, uma proposta que já não vale mostra «Gerar de novo».
 - **Sessões protegidas:** concluídas, fixadas e a decorrer. Nunca são alteradas.
 - **Sessões substituíveis:** planeadas, não fixadas e no futuro. Ao confirmar, passam a `CANCELLED`, ficando no histórico em vez de serem apagadas.
 - Mover uma sessão à mão fixa-a, e o replaneamento respeita-a.
@@ -219,7 +219,7 @@ Opcional e só para a conta de quem mantém o StudentOS (decisão do dono, 2026-
 | `GET/POST /api/assessments`                                 | `GET/POST /api/disciplines/:id/assessments` e `PATCH/DELETE /api/assessments/:id`                          | Uma avaliação pertence sempre a uma disciplina.                                                                                                         |
 | Prazo com hora opcional                                     | Um prazo sem hora fica às 23:59, hora local                                                                | Assim, uma tarefa "para hoje" não aparece em atraso logo de manhã.                                                                                      |
 | Rotas Outlook e Moodle                                      | Só `GET /api/integrations` (`NOT_CONFIGURED`)                                                              | Faltam credenciais da Microsoft e autorização do IPVC.                                                                                                  |
-| `POST /api/ai/study-assistance`                             | Não incluído                                                                                               | O spec põe a IA na prioridade 7.                                                                                                                        |
+| `POST /api/ai/study-assistance`                             | Rotas próprias: `/api/documents`, `/api/assistant`, `/api/quizzes` e dicas nas finanças                    | Cada uso da IA tem o seu consentimento, limites e validação; só contas autorizadas.                                                                     |
 | Atalho «Ligar calendário» no painel (§7.1)                  | Atalho «Definir disponibilidade»                                                                           | As integrações ainda não estão disponíveis; um atalho para uma página «indisponível» engana. A disponibilidade é o que o planeador precisa primeiro.    |
 | Média global ponderada por ECTS (RN08) e ritmo pelos ECTS   | Sem média do curso no painel; ritmo predefinido de 60 h por disciplina × peso                              | Decisão do dono (conselho de 2026-11-02): os ECTS não interessam numa app pessoal de estudo, e uma média simples daria um número errado com ar oficial. |
 | Visual minimalista (§13)                                    | Interface clara com Liquid Glass só na navegação (2026-10-30; substitui o estilo Gentelella de 2026-10-25) | Pedido do dono do produto. Contrastes AA; ver [`design.md`](design.md). Conversa com o docente pendente.                                                |
