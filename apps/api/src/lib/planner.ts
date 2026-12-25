@@ -15,7 +15,7 @@ import {
   type PlannerPreferences,
   type WorkItem,
 } from '@studentos/shared';
-import type { PlannedSession } from '../generated/prisma/client.js';
+import type { PlannedSession, Semester } from '../generated/prisma/client.js';
 import { blockOccurrences } from './calendar.js';
 import { prisma } from './prisma.js';
 
@@ -37,13 +37,16 @@ const ASSESSMENT_LABELS: Record<string, string> = {
 export async function getPreferences(userId: number) {
   // Criação idempotente (ON CONFLICT DO NOTHING): o painel pede sessões e sugestão em simultâneo e o
   // upsert do Prisma colidia na conta nova (409 num dos pedidos).
-  await prisma.studyPreferences.createMany({ data: [{ userId }], skipDuplicates: true });
-  const preferences = await prisma.studyPreferences.findUniqueOrThrow({ where: { userId } });
-  const availability = await prisma.availabilityRule.findMany({
-    where: { userId },
-    orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
-    select: { weekday: true, startMinute: true, endMinute: true },
-  });
+  const [preferences, availability] = await Promise.all([
+    prisma.studyPreferences
+      .createMany({ data: [{ userId }], skipDuplicates: true })
+      .then(() => prisma.studyPreferences.findUniqueOrThrow({ where: { userId } })),
+    prisma.availabilityRule.findMany({
+      where: { userId },
+      orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
+      select: { weekday: true, startMinute: true, endMinute: true },
+    }),
+  ]);
   return { preferences, availability };
 }
 
@@ -67,17 +70,10 @@ export interface PlannerContext {
 }
 
 export async function buildPlannerContext(userId: number, from: Date, to: Date, now: Date): Promise<PlannerContext> {
-  const { preferences, availability } = await getPreferences(userId);
-  const prefs: PlannerPreferences = {
-    sessionMinutes: preferences.sessionMinutes ?? DEFAULT_PLANNER_PREFERENCES.sessionMinutes,
-    minSessionMinutes: preferences.minSessionMinutes,
-    breakMinutes: preferences.breakMinutes,
-    maxDailyMinutes: preferences.maxDailyMinutes,
-  };
-
   const todayKey = zonedDayKey(now, DEFAULT_TIMEZONE);
   const endOfToday = startOfZonedDay(addDaysToKey(todayKey, 1), DEFAULT_TIMEZONE);
-  const [blocks, sessions, tasks, assessments, dueCards] = await Promise.all([
+  const [{ preferences, availability }, blocks, sessions, tasks, assessments, dueCards, semesters] = await Promise.all([
+    getPreferences(userId),
     blockOccurrences(userId, from, to),
     prisma.plannedSession.findMany({ where: { userId, status: { not: 'CANCELLED' } } }),
     prisma.task.findMany({
@@ -90,7 +86,14 @@ export async function buildPlannerContext(userId: number, from: Date, to: Date, 
       include: { discipline: { select: { id: true, code: true, semesterId: true } } },
     }),
     prisma.studyCard.count({ where: { userId, due: { lt: endOfToday } } }),
+    prisma.semester.findMany({ where: { userId } }),
   ]);
+  const prefs: PlannerPreferences = {
+    sessionMinutes: preferences.sessionMinutes ?? DEFAULT_PLANNER_PREFERENCES.sessionMinutes,
+    minSessionMinutes: preferences.minSessionMinutes,
+    breakMinutes: preferences.breakMinutes,
+    maxDailyMinutes: preferences.maxDailyMinutes,
+  };
 
   const protectedSessions = sessions.filter((s) => isProtected(s, now));
   const inRange = (s: { startAt: Date; endAt: Date }) => s.startAt < to && s.endAt > from;
@@ -113,10 +116,7 @@ export async function buildPlannerContext(userId: number, from: Date, to: Date, 
       if (inRange(s)) doneInRange.set(key, (doneInRange.get(key) ?? 0) + minutes);
     }
   }
-  const semesterOf = await semesterResolver(
-    userId,
-    assessments.some((a) => a.prepMinutes === null && a.type !== 'OTHER'),
-  );
+  const semesterOf = semesterResolver(semesters);
   const remaining = (key: string, estimate: number | null) =>
     estimate === null ? null : Math.max(0, estimate - (doneMinutes.get(key) ?? 0));
 
@@ -232,8 +232,7 @@ function missingMessage(missing: PaceMissing, name: string, code: string): strin
 }
 
 /** O semestre de cada disciplina (o ativo, se não tiver), com as datas para o ritmo predefinido. */
-async function semesterResolver(userId: number, needed: boolean) {
-  const semesters = needed ? await prisma.semester.findMany({ where: { userId } }) : [];
+function semesterResolver(semesters: Semester[]) {
   const active = semesters.find((s) => s.isActive) ?? null;
   const byId = new Map(semesters.map((s) => [s.id, s]));
   return (d: { semesterId: number | null }) => {

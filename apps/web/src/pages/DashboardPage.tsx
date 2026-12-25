@@ -4,7 +4,7 @@ import { StudyByDisciplineChart, TaskProgress } from '../components/charts';
 import { SetupProgress, StatTiles } from '../components/DashboardWidgets';
 import { GradeStatusBadge } from '../components/GradeStatusBadge';
 import { TaskList } from '../components/TaskList';
-import { QuickActions, TodayPlan } from '../components/TodayPlan';
+import { QuickActions, TodayPlan, useTodayPlan } from '../components/TodayPlan';
 import { Card, DisciplineChip, EmptyState, ErrorState, PageHeader, Skeleton } from '../components/ui';
 import { useDashboard, useStats, useUpdateTask } from '../hooks/queries';
 import { useMe } from '../hooks/useAuth';
@@ -26,6 +26,7 @@ export function DashboardPage() {
   const { data, isPending, error, refetch } = useDashboard();
   const updateTask = useUpdateTask();
   const stats = useStats(7);
+  const todayPlan = useTodayPlan();
   const firstName = me?.user.name.split(' ')[0];
 
   return (
@@ -48,7 +49,7 @@ export function DashboardPage() {
           <SetupProgress data={data} />
           <StatTiles data={data} studyMinutes={stats.data?.totalMinutes ?? null} />
           <QuickActions />
-          <TodayPlan />
+          <TodayPlan {...todayPlan} />
 
           {data.overdueTasks.length > 0 && (
             <Card title={`Em atraso (${data.overdueTasks.length})`} className="border-red-200">

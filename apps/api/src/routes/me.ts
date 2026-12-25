@@ -21,8 +21,10 @@ export function publicUser(user: { id: number; name: string; email: string; crea
 }
 
 export async function meResponse(userId: number) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  const activeSemester = await prisma.semester.findFirst({ where: { userId, isActive: true } });
+  const [user, activeSemester] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+    prisma.semester.findFirst({ where: { userId, isActive: true } }),
+  ]);
   return { user: publicUser(user), activeSemester };
 }
 

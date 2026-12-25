@@ -15,11 +15,8 @@ dashboardRouter.get('/', async (req, res) => {
   // Meia-noite de Lisboa (o servidor corre em UTC).
   const startOfToday = startOfZonedDay(zonedDayKey(now, DEFAULT_TIMEZONE), DEFAULT_TIMEZONE);
 
-  const activeSemester = await prisma.semester.findFirst({
-    where: { userId: req.userId, isActive: true },
-  });
-
-  const [upcomingTasks, overdueTasks, upcomingAssessments, disciplines] = await Promise.all([
+  const [activeSemester, upcomingTasks, overdueTasks, upcomingAssessments, disciplines] = await Promise.all([
+    prisma.semester.findFirst({ where: { userId: req.userId, isActive: true } }),
     prisma.task.findMany({
       where: { userId: req.userId, status: 'TODO', dueDate: { gte: now, lte: in7Days } },
       include: { discipline: disciplineSelect },
@@ -36,12 +33,9 @@ dashboardRouter.get('/', async (req, res) => {
       orderBy: { date: 'asc' },
       take: 5,
     }),
+    // Todas as não arquivadas, filtradas abaixo pelo semestre: esperar por ele era mais uma ida à base de dados.
     prisma.discipline.findMany({
-      where: {
-        userId: req.userId,
-        archivedAt: null,
-        ...(activeSemester ? { semesterId: activeSemester.id } : {}),
-      },
+      where: { userId: req.userId, archivedAt: null },
       include: { assessments: true },
       orderBy: { name: 'asc' },
     }),
@@ -52,9 +46,11 @@ dashboardRouter.get('/', async (req, res) => {
     upcomingTasks,
     overdueTasks,
     upcomingAssessments,
-    disciplines: disciplines.map(({ assessments, ...d }) => ({
-      ...d,
-      grades: gradeSummary({ ...d, assessments }),
-    })),
+    disciplines: disciplines
+      .filter((d) => !activeSemester || d.semesterId === activeSemester.id)
+      .map(({ assessments, ...d }) => ({
+        ...d,
+        grades: gradeSummary({ ...d, assessments }),
+      })),
   });
 });

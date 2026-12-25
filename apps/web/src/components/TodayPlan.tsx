@@ -43,8 +43,8 @@ export function QuickActions() {
   );
 }
 
-/** Plano de hoje e sugestão "O que devo estudar agora?" (spec §7.1, §11.7). */
-export function TodayPlan() {
+/** Pedidos do «Plano de hoje»: a página fá-los ao abrir, ao mesmo tempo que o painel, e não só depois dele. */
+export function useTodayPlan() {
   const todayKey = zonedDayKey(new Date(), DEFAULT_TIMEZONE);
   const range = useMemo(
     () => ({
@@ -53,9 +53,11 @@ export function TodayPlan() {
     }),
     [todayKey],
   );
-  const planner = usePlannerSessions(range.from, range.to);
-  const suggestion = useSuggestion();
+  return { planner: usePlannerSessions(range.from, range.to), suggestion: useSuggestion() };
+}
 
+/** Plano de hoje e sugestão "O que devo estudar agora?" (spec §7.1, §11.7). */
+export function TodayPlan({ planner, suggestion }: ReturnType<typeof useTodayPlan>) {
   return (
     <Card
       title="Plano de hoje"
