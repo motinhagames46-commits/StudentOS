@@ -98,3 +98,16 @@ scheduleBlocksRouter.post('/:id/skip', async (req, res) => {
   });
   res.json(updated);
 });
+
+// «Desfazer»: volta a mostrar uma ocorrência cancelada.
+scheduleBlocksRouter.delete('/:id/skip', async (req, res) => {
+  const id = parse(idParamSchema, req.params.id);
+  const { occurrenceStart } = parse(skipOccurrenceSchema, req.body);
+  const block = await findOwnedBlock(req.userId, id);
+  const at = new Date(occurrenceStart).getTime();
+  const updated = await prisma.scheduleBlock.update({
+    where: { id },
+    data: { exceptionDates: { set: block.exceptionDates.filter((d) => d.getTime() !== at) } },
+  });
+  res.json(updated);
+});

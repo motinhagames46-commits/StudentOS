@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarClock, ClipboardList, Plus, Timer, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarClock, ClipboardList, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useDisciplines } from '../../hooks/queries';
 import { ApiError, api, errorMessage } from '../../lib/api';
@@ -25,10 +25,6 @@ export function WelcomeStep({ name, onStart }: { name: string; onStart: () => vo
     {
       icon: <CalendarClock aria-hidden="true" className="size-5" />,
       text: 'Quando podes estudar — o plano nunca marca nada fora disso nem por cima das aulas e compromissos.',
-    },
-    {
-      icon: <Timer aria-hidden="true" className="size-5" />,
-      text: 'Como gostas de estudar — sessões curtas ou longas, com pausas.',
     },
   ];
   return (

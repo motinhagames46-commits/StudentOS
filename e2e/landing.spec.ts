@@ -1,6 +1,6 @@
 // Página de entrada: visível sem sessão, simulador a correr só no browser, acessível e sem scroll horizontal.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectNoSeriousViolations } from './helpers';
 
 test('visitante vê a página de entrada e o simulador não envia nada para o servidor', async ({ page }) => {
   const apiCalls: string[] = [];
@@ -24,10 +24,7 @@ test('visitante vê a página de entrada e o simulador não envia nada para o se
 
   expect([...new Set(apiCalls)]).toEqual(['/api/me']);
 
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  await expectNoSeriousViolations(page);
 
   await page.getByRole('link', { name: 'Criar conta grátis' }).first().click();
   await expect(page).toHaveURL(/\/registo$/);

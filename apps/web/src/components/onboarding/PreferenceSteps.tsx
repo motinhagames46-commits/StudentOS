@@ -101,7 +101,7 @@ export function AvailabilityStep({
               {WEEKDAY_LABELS.map((label, i) => (
                 <label
                   key={label}
-                  className="flex items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
+                  className="flex items-center gap-1.5 rounded-lg border border-field px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
                 >
                   <input
                     type="checkbox"
@@ -119,7 +119,7 @@ export function AvailabilityStep({
               {STUDY_PERIODS.map((p) => (
                 <label
                   key={p.id}
-                  className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
+                  className="flex items-center gap-2 rounded-lg border border-field px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
                 >
                   <input
                     type="checkbox"

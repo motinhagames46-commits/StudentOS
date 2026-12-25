@@ -41,6 +41,10 @@ export function AssessmentSection({ discipline }: { discipline: Discipline }) {
         )}
       </div>
 
+      {weightSum >= 100 && (
+        <p className="text-sm text-stone-600">Para adicionares outra avaliação, baixa primeiro o peso de uma destas.</p>
+      )}
+
       {weightSum < 100 && discipline.assessments.length > 0 && (
         <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Configuração de avaliação incompleta: faltam {formatGrade(100 - weightSum)}% de peso.

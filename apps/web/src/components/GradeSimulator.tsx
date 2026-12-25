@@ -30,7 +30,7 @@ export function GradeSimulator({ assessments, passingGrade }: GradeSimulatorProp
           step={0.5}
           value={target}
           onChange={(e) => setTarget(e.target.value)}
-          className="min-h-10 w-24 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          className="min-h-10 w-24 rounded-lg border border-field bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         />
         <div className="flex gap-1">
           {[passingGrade, 14, 16].map((v) => (

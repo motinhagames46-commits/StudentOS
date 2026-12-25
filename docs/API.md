@@ -113,6 +113,7 @@ O tempo de foco de uma sessão é `endedAt − startedAt − pausedSeconds`. Ao 
 | POST         | `/api/schedule-blocks`           | Cria um bloco manual, único ou semanal.                                                                                                             |
 | PATCH/DELETE | `/api/schedule-blocks/:id`       | Editar ou eliminar a série.                                                                                                                         |
 | POST         | `/api/schedule-blocks/:id/skip`  | Cancela só uma ocorrência (`{ occurrenceStart }`).                                                                                                  |
+| DELETE       | `/api/schedule-blocks/:id/skip`  | Repõe essa ocorrência («Desfazer»; `{ occurrenceStart }`).                                                                                          |
 | POST         | `/api/imports`                   | Analisa um ficheiro `.ics` ou `.csv` (até 1 MB) e devolve a pré-visualização. **Não grava dados académicos.**                                       |
 | GET          | `/api/imports`                   | Histórico recente.                                                                                                                                  |
 | GET          | `/api/imports/:id`               | Pré-visualização, com avisos e duplicados. Expira ao fim de 24 horas (410).                                                                         |

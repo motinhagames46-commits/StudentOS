@@ -95,9 +95,7 @@ export function CalendarView() {
         </div>
       </div>
 
-      <div
-        className={`overflow-hidden rounded-lg border border-stone-200 transition-opacity ${isFetching ? 'opacity-70' : ''}`}
-      >
+      <div aria-busy={isFetching} className="overflow-hidden rounded-lg border border-stone-200">
         <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-center text-xs font-medium text-stone-500">
           {WEEKDAY_LABELS.map((w) => (
             <div key={w} className="py-2">
@@ -119,6 +117,7 @@ export function CalendarView() {
                 onClick={() => setSelected(k)}
                 aria-label={label}
                 aria-pressed={isSelected}
+                aria-current={k === todayKey ? 'date' : undefined}
                 className={`flex min-h-14 flex-col items-stretch gap-1 p-1.5 text-left sm:min-h-24 ${
                   isSelected
                     ? 'bg-accent-soft'
@@ -133,7 +132,7 @@ export function CalendarView() {
                       ? 'bg-accent font-semibold text-white'
                       : inMonth
                         ? 'text-stone-800'
-                        : 'text-stone-400'
+                        : 'text-stone-500'
                   }`}
                 >
                   {Number(k.slice(8))}
@@ -225,8 +224,8 @@ function CalendarPill({
   return (
     <span
       className={`flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-[11px] leading-tight ${
-        strong ? 'bg-stone-100 font-medium text-stone-800' : 'text-stone-700'
-      } ${done ? 'text-stone-400 line-through' : ''}`}
+        strong ? 'bg-stone-100 font-medium text-stone-800' : done ? 'text-stone-500 line-through' : 'text-stone-700'
+      }`}
     >
       <span
         aria-hidden="true"

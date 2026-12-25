@@ -59,16 +59,21 @@ function TaskItem({
           aria-checked={done}
           aria-label={done ? `Reabrir "${task.title}"` : `Marcar "${task.title}" como concluída`}
           onClick={() => onToggle({ id: task.id, status: done ? 'TODO' : 'DONE' })}
-          className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-            done ? 'border-accent bg-accent text-white' : 'border-stone-300 bg-white hover:border-accent'
-          }`}
+          // 44 px de alvo com a caixa de 20 px no sítio: as margens negativas devolvem o espaço à linha.
+          className="group -mx-3 -my-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl"
         >
-          {done && <Check aria-hidden="true" className="size-3.5 motion-safe:animate-pop" strokeWidth={3} />}
+          <span
+            className={`flex size-5 items-center justify-center rounded-md border transition-colors ${
+              done ? 'border-accent bg-accent text-white' : 'border-field bg-white group-hover:border-accent'
+            }`}
+          >
+            {done && <Check aria-hidden="true" className="size-3.5 motion-safe:animate-pop" strokeWidth={3} />}
+          </span>
         </button>
       )}
 
       <div className="min-w-0 flex-1">
-        <p className={`text-sm ${done ? 'text-stone-400 line-through' : 'text-stone-900'}`}>{task.title}</p>
+        <p className={`text-sm ${done ? 'text-stone-500 line-through' : 'text-stone-900'}`}>{task.title}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-500">
           {task.discipline && <DisciplineChip discipline={task.discipline} />}
           {task.dueDate && (

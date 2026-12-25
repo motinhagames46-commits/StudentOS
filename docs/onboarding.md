@@ -4,7 +4,7 @@
 
 - **Node.js 24** e npm 11. Neste projeto está instalado de forma portátil em `.tools/node` (fora do Git); um Node 24 do sistema também serve. Em cada terminal novo: `export PATH="$PWD/.tools/node/bin:$PATH"`.
 - **PostgreSQL 17**: `npm run db` arranca uma instância local (`embedded-postgres`, porta 54329), sem Docker. Alternativa: `docker compose up -d`.
-- Browser do Playwright para os E2E: `npx playwright install chromium` (uma vez).
+- Browser do Playwright para os E2E: `npx playwright install chromium webkit` (uma vez).
 
 ## Primeira execução
 
@@ -41,6 +41,6 @@ Lê [`AGENTS.md`](../AGENTS.md); o [`CLAUDE.md`](../CLAUDE.md) importa as mesmas
 | `ECONNREFUSED 127.0.0.1:54329`          | A BD local não está a correr: `npm run db` noutro terminal.                            |
 | `npm: command not found`                | Falta o Node no PATH: `export PATH="$PWD/.tools/node/bin:$PATH"`.                      |
 | Erros do Prisma depois de um `git pull` | Há migrações novas por aplicar: `npm run db:deploy -w @studentos/api`.                 |
-| `test:e2e` falha a abrir o browser      | `npx playwright install chromium`.                                                     |
+| `test:e2e` falha a abrir o browser      | `npx playwright install chromium webkit`.                                              |
 | A versão publicada demora a responder   | Plano gratuito do Render: o primeiro pedido acorda o serviço (até 1 minuto).           |
 | "Demasiadas tentativas" no login        | Limite de 10 tentativas falhadas a cada 15 minutos; reinicia a API em desenvolvimento. |

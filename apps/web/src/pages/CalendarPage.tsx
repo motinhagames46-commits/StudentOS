@@ -1,14 +1,14 @@
 import { DEFAULT_TIMEZONE, zonedDayKey } from '@studentos/shared';
 import { CalendarArrowDown, CalendarCheck, CalendarDays, FileUp, Plus, Repeat, Rows3 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { BlockForm } from '../components/BlockForm';
 import { CalendarView } from '../components/CalendarView';
 import { WeekView } from '../components/WeekView';
 import { useConfirm } from '../components/ConfirmDialog';
-import { Badge, Button, Card, FormError } from '../components/ui';
-import { PageHeader } from '../components/ui';
-import { useDeleteBlock, useSkipOccurrence, useUpdateBlock } from '../hooks/queries';
+import { useToast } from '../components/Toast';
+import { Badge, Button, Card, FormError, PageHeader } from '../components/ui';
+import { useDeleteBlock, useRestoreOccurrence, useSkipOccurrence, useUpdateBlock } from '../hooks/queries';
 import { downloadFile, errorMessage } from '../lib/api';
 import { blockKindLabels, formatDate, formatTime, originLabels } from '../lib/format';
 import type { BlockOccurrence, CalendarData } from '../lib/types';
@@ -176,7 +176,26 @@ function BlockDetails({ occurrence: o, onClose }: { occurrence: BlockOccurrence;
   const update = useUpdateBlock();
   const remove = useDeleteBlock();
   const skip = useSkipOccurrence();
+  const restore = useRestoreOccurrence();
   const confirm = useConfirm();
+  const toast = useToast();
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Os detalhes abrem por baixo do calendário: num telemóvel ficavam fora do ecrã, como se o toque não fizesse nada.
+  useEffect(() => panel.current?.focus(), [o.id]);
+
+  function handleSkip() {
+    const occurrence = { id: o.blockId, occurrenceStart: o.start };
+    skip.mutate(occurrence, {
+      onSuccess: () => {
+        onClose();
+        toast({
+          message: `«${o.title}» cancelada só em ${formatDate(o.start)}.`,
+          action: { label: 'Desfazer', onClick: () => restore.mutate(occurrence) },
+        });
+      },
+    });
+  }
 
   async function handleRemove() {
     const ok = await confirm(
@@ -193,54 +212,51 @@ function BlockDetails({ occurrence: o, onClose }: { occurrence: BlockOccurrence;
   const error = update.error ?? remove.error ?? skip.error;
 
   return (
-    <Card
-      title={o.title}
-      className="mt-4"
-      action={
-        <Button variant="ghost" onClick={onClose}>
-          Fechar
-        </Button>
-      }
-    >
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap gap-2">
-          <Badge>{blockKindLabels[o.kind]}</Badge>
-          {o.recurring && <Badge tone="accent">Série recorrente</Badge>}
-          {!o.isBusy && <Badge>Não bloqueia estudo</Badge>}
-          {o.conflict && <Badge tone="red">Em conflito com outro evento</Badge>}
-        </div>
-        <p className="text-stone-700">
-          {formatDate(o.start)}, {formatTime(o.start)}–{formatTime(o.end)}
-          {o.location && ` · ${o.location}`}
-          {o.discipline && ` · ${o.discipline.code}`}
-        </p>
-        <p className="text-xs text-stone-500">
-          Origem: {originLabels[o.origin]}
-          {o.sourceLabel && ` («${o.sourceLabel}»)`}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            loading={update.isPending}
-            onClick={() => update.mutate({ id: o.blockId, isBusy: !o.isBusy }, { onSuccess: onClose })}
-          >
-            {o.isBusy ? 'Não bloquear estudo' : 'Marcar como ocupado'}
+    <div ref={panel} tabIndex={-1} role="group" aria-label={o.title} className="mt-4 outline-none">
+      <Card
+        title={o.title}
+        action={
+          <Button variant="ghost" onClick={onClose}>
+            Fechar
           </Button>
-          {o.recurring && (
+        }
+      >
+        <div className="space-y-3 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <Badge>{blockKindLabels[o.kind]}</Badge>
+            {o.recurring && <Badge tone="accent">Série recorrente</Badge>}
+            {!o.isBusy && <Badge>Não bloqueia estudo</Badge>}
+            {o.conflict && <Badge tone="red">Em conflito com outro evento</Badge>}
+          </div>
+          <p className="text-stone-700">
+            {formatDate(o.start)}, {formatTime(o.start)}–{formatTime(o.end)}
+            {o.location && ` · ${o.location}`}
+            {o.discipline && ` · ${o.discipline.code}`}
+          </p>
+          <p className="text-xs text-stone-500">
+            Origem: {originLabels[o.origin]}
+            {o.sourceLabel && ` («${o.sourceLabel}»)`}
+          </p>
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
-              loading={skip.isPending}
-              onClick={() => skip.mutate({ id: o.blockId, occurrenceStart: o.start }, { onSuccess: onClose })}
+              loading={update.isPending}
+              onClick={() => update.mutate({ id: o.blockId, isBusy: !o.isBusy }, { onSuccess: onClose })}
             >
-              Cancelar só esta
+              {o.isBusy ? 'Não bloquear estudo' : 'Marcar como ocupado'}
             </Button>
-          )}
-          <Button variant="danger" loading={remove.isPending} onClick={() => void handleRemove()}>
-            {o.recurring ? 'Eliminar série' : 'Eliminar'}
-          </Button>
+            {o.recurring && (
+              <Button variant="secondary" loading={skip.isPending} onClick={handleSkip}>
+                Cancelar só esta
+              </Button>
+            )}
+            <Button variant="danger" loading={remove.isPending} onClick={() => void handleRemove()}>
+              {o.recurring ? 'Eliminar série' : 'Eliminar'}
+            </Button>
+          </div>
+          <FormError message={error ? errorMessage(error) : null} />
         </div>
-        <FormError message={error ? errorMessage(error) : null} />
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

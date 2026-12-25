@@ -66,6 +66,10 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
     }
   }
 
+  // No telemóvel, os campos opcionais só aparecem depois de haver título: abertos, empurravam a lista de tarefas para
+  // fora do ecrã.
+  const optional = title || initial ? undefined : 'max-sm:hidden';
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
@@ -84,6 +88,7 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
           value={date}
           onChange={(e) => setDate(e.target.value)}
           error={errors.dueDate}
+          className={optional}
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-end">
@@ -92,6 +97,7 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
           value={disciplineId}
           onChange={(e) => setDisciplineId(e.target.value)}
           error={errors.disciplineId}
+          className={optional}
         >
           <option value="">Sem disciplina</option>
           {disciplines.map((d) => (
@@ -100,7 +106,12 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
             </option>
           ))}
         </SelectField>
-        <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
+        <SelectField
+          label="Prioridade"
+          value={priority}
+          onChange={(e) => setPriority(e.target.value as TaskPriority)}
+          className={optional}
+        >
           {taskPriorities.map((p) => (
             <option key={p} value={p}>
               {priorityLabels[p]}
@@ -117,6 +128,7 @@ export function TaskForm({ disciplines, initial, submitLabel = 'Adicionar', onSu
           value={estimate}
           onChange={(e) => setEstimate(e.target.value)}
           error={errors.estimatedMinutes}
+          className={optional}
         />
         <div className="flex gap-2">
           {onCancel && (

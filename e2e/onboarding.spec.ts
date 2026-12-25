@@ -1,17 +1,6 @@
 // Questionário de boas-vindas: cada resposta grava um modelo real e o fim é o plano da semana do planeador.
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, register, uniqueEmail } from './helpers';
-
-async function expectNoSeriousViolations(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const serious = violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => ({ id: v.id, help: v.help, targets: v.nodes.map((n) => n.target.join(' ')) }));
-  expect(serious).toEqual([]);
-}
+import { expect, test } from '@playwright/test';
+import { expectNoSeriousViolations, PASSWORD, register, uniqueEmail } from './helpers';
 
 test('conta nova: questionário até ao plano da semana confirmado', async ({ page }) => {
   await page.goto('/registo');
@@ -171,18 +160,19 @@ test('se a proposta deixar de valer, «Gerar de novo» faz outra e confirma-se',
   await page.getByRole('button', { name: 'Ver a minha semana' }).click(); // mantém a disponibilidade
   await expect(page.getByRole('button', { name: 'Confirmar plano' })).toBeVisible();
 
-  // Entretanto o calendário muda: um evento ocupado em cima da primeira sessão proposta
+  // Entretanto o calendário muda: um evento ocupado em cima da última sessão proposta (a primeira
+  // pode começar entretanto e sair da proposta, sem conflito)
   await page.evaluate(async () => {
     const from = new Date().toISOString();
     const to = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString();
     const { draft } = (await (await fetch(`/api/planner/sessions?from=${from}&to=${to}`)).json()) as {
       draft: { proposal: { sessions: { start: string; end: string }[] } };
     };
-    const first = draft.proposal.sessions[0]!;
+    const last = draft.proposal.sessions.at(-1)!;
     await fetch('/api/schedule-blocks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Reunião', kind: 'EVENT', startAt: first.start, endAt: first.end }),
+      body: JSON.stringify({ title: 'Reunião', kind: 'EVENT', startAt: last.start, endAt: last.end }),
     });
   });
 

@@ -89,10 +89,10 @@ Abre <http://localhost:5173>. Conta de demonstração do seed: `demo@studentos.t
 
 Os testes da API usam a base de dados `studentos_test`, que o `npm run db` cria automaticamente. Com Docker, `docker compose up -d` é uma alternativa ao `npm run db` (usa a mesma porta).
 
-Os testes E2E (`e2e/`) fazem o build, arrancam o `npm start` na porta 4100 com a base de dados `studentos_test` e correm no Chromium: o fluxo principal (registo → disciplina → avaliações do exemplo 4.1 → «Para passar precisas de 8,0» → tarefa concluída) o questionário de boas-vindas, a página de entrada e a verificação axe das páginas principais (falham com violações sérias ou críticas). Se o PostgreSQL local não estiver a correr, o Playwright arranca o `npm run db`. Na primeira vez é preciso descarregar o browser:
+Os testes E2E (`e2e/`) fazem o build, arrancam o `npm start` na porta 4100 com a base de dados `studentos_test` e correm no Chromium e, os percursos críticos e as regras do telemóvel, também no WebKit de um iPhone (`--project=chromium` ou `--project=telemovel` corre só um): o fluxo principal (registo → disciplina → avaliações do exemplo 4.1 → «Para passar precisas de 8,0» → tarefa concluída), o questionário de boas-vindas, a página de entrada e a verificação axe das páginas principais (falham com violações sérias ou críticas). Se o PostgreSQL local não estiver a correr, o Playwright arranca o `npm run db`. Na primeira vez é preciso descarregar o browser:
 
 ```bash
-npx playwright install chromium
+npx playwright install chromium webkit
 ```
 
 ## Estado da entrega (spec §19)

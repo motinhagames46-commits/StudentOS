@@ -133,7 +133,7 @@ export function DisciplineDetailPage() {
         </header>
       )}
 
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-stone-200 bg-white px-4 py-3">
           <dt className="text-xs text-stone-500">Média atual</dt>
           <dd className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">
@@ -144,7 +144,7 @@ export function DisciplineDetailPage() {
           <dt className="text-xs text-stone-500">Nota final</dt>
           <dd className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">{formatGrade(g.finalGrade)}</dd>
         </div>
-        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3">
+        <div className="col-span-2 rounded-xl border border-stone-200 bg-white px-4 py-3 sm:col-span-1">
           <dt className="text-xs text-stone-500">Estado</dt>
           <dd className="mt-2">
             <GradeStatusBadge grades={g} passingGrade={d.passingGrade} />

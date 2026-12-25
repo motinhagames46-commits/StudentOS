@@ -1,9 +1,8 @@
 // IA (Gemini): só a conta autorizada no servidor vê o consentimento; nas outras nada é enviado a fornecedores de IA.
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { register } from './helpers';
+import { expectNoSeriousViolations, register } from './helpers';
 
 /** A próxima conta criada fica com o id autorizado no servidor (AI_ALLOWED_USER_IDS, ver playwright.config.ts). */
 function reserveAiUserId() {
@@ -39,10 +38,7 @@ test('conta autorizada: ativar e desligar a IA com consentimento registado', asy
 
   await card.getByRole('button', { name: 'Ativar a IA (aceito)' }).click();
   await expect(card.getByText(/Ativada em/)).toBeVisible();
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  await expectNoSeriousViolations(page);
 
   await page.setViewportSize({ width: 375, height: 812 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -57,8 +53,7 @@ test('conta autorizada: ativar e desligar a IA com consentimento registado', asy
   await expect(page.getByText('Para ler documentos, ativa primeiro o assistente de IA.')).toBeVisible();
   await expect(page.getByText('Ainda não tens documentos.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ler com IA' })).toHaveCount(0);
-  const docs = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(docs.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  await expectNoSeriousViolations(page);
 
   await openFromStudy(page, 'Assistente');
   await expect(page.getByRole('heading', { name: 'Assistente', level: 1 })).toBeVisible();
@@ -70,10 +65,7 @@ test('conta autorizada: ativar e desligar a IA com consentimento registado', asy
   await expect(page.getByRole('heading', { name: 'Revisões', level: 1 })).toBeVisible();
   await expect(page.getByText('Não tens revisões para agora.')).toBeVisible();
   await expect(page.getByText('Para criar quizzes, ativa primeiro o assistente de IA.')).toBeVisible();
-  const reviews = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(reviews.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual(
-    [],
-  );
+  await expectNoSeriousViolations(page);
 
   // Finanças: registar uma despesa não precisa de IA; as dicas sim.
   await page.getByRole('link', { name: 'Finanças', exact: true }).click();
@@ -83,10 +75,7 @@ test('conta autorizada: ativar e desligar a IA com consentimento registado', asy
   await page.getByRole('button', { name: 'Registar' }).click();
   await expect(page.getByText('−12,50 €')).toBeVisible();
   await expect(page.getByText('Para pedir dicas de poupança, ativa primeiro o assistente de IA.')).toBeVisible();
-  const finances = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(finances.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual(
-    [],
-  );
+  await expectNoSeriousViolations(page);
 });
 
 test('outra conta: IA indisponível e sem botão para a ativar', async ({ page }) => {

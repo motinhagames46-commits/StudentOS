@@ -172,7 +172,7 @@ function Chat() {
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder="Ex.: o que é a terceira forma normal?"
-              className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+              className="block w-full rounded-lg border border-field bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
             />
           </div>
           <SelectField label="Procurar em" value={disciplineId} onChange={(e) => setDisciplineId(e.target.value)}>

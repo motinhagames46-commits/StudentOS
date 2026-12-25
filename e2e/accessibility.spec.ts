@@ -1,33 +1,6 @@
 // Verificação de acessibilidade com axe (secção 14): sem violações sérias ou críticas.
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { register } from './helpers';
-
-/** Pedido à API a partir da página, com o cookie de sessão do utilizador. */
-async function apiPost<T>(page: Page, path: string, body: unknown): Promise<T> {
-  return page.evaluate(
-    async ({ path, body }) => {
-      const res = await fetch(`/api${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`POST ${path} → ${res.status}`);
-      return res.json();
-    },
-    { path, body },
-  ) as Promise<T>;
-}
-
-async function expectNoSeriousViolations(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const serious = violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => ({ id: v.id, impact: v.impact, help: v.help, targets: v.nodes.map((n) => n.target.join(' ')) }));
-  expect(serious).toEqual([]);
-}
+import { expect, test } from '@playwright/test';
+import { apiPost, expectNoSeriousViolations, register } from './helpers';
 
 test.describe('acessibilidade (axe)', () => {
   let disciplineId: number;
@@ -48,6 +21,10 @@ test.describe('acessibilidade (axe)', () => {
       dueDate: tomorrow,
       priority: 'HIGH',
     });
+    // Uma tarefa concluída: o texto riscado também tem de se ler.
+    const done = await apiPost<{ id: number }>(page, '/tasks', { title: 'Inscrição no exame', dueDate: tomorrow });
+    const res = await page.request.patch(`/api/tasks/${done.id}`, { data: { status: 'DONE' } });
+    expect(res.ok()).toBe(true);
   });
 
   test('painel', async ({ page }) => {
@@ -80,6 +57,9 @@ test.describe('acessibilidade (axe)', () => {
     await page.goto('/tarefas');
     await expect(page.getByRole('checkbox', { name: /Fichas de exercícios/ })).toBeVisible();
     await expectNoSeriousViolations(page);
+    await page.getByRole('radio', { name: 'Concluídas' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Reabrir "Inscrição no exame"' })).toBeVisible();
+    await expectNoSeriousViolations(page);
   });
 
   test('detalhe da disciplina', async ({ page }) => {
@@ -97,6 +77,9 @@ test.describe('acessibilidade (axe)', () => {
     });
     await page.goto('/calendario');
     await expect(page.getByRole('heading', { level: 1, name: 'Calendário' })).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.getByRole('radio', { name: 'Mês' }).click();
+    await expect(page.getByRole('button', { name: 'Mês seguinte' })).toBeVisible();
     await expectNoSeriousViolations(page);
   });
 

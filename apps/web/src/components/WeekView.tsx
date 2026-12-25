@@ -321,7 +321,7 @@ function DeadlineList({ items }: { items: Deadline[] }) {
       {items.map((d) => (
         <li
           key={d.id}
-          className={`flex items-center gap-1 truncate text-[11px] ${d.done ? 'text-stone-400 line-through' : 'text-stone-700'}`}
+          className={`flex items-center gap-1 truncate text-[11px] ${d.done ? 'text-stone-500 line-through' : 'text-stone-700'}`}
           title={`${d.kind}: ${d.label}`}
         >
           <span

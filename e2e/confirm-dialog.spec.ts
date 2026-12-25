@@ -1,7 +1,6 @@
 // Confirmações dentro da app (sem o confirm do browser): diz o que vai ser apagado, Esc cancela, acessível.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { register } from './helpers';
+import { expectNoSeriousViolations, register } from './helpers';
 
 test('eliminar uma disciplina pede confirmação com o que vai ser apagado', async ({ page }) => {
   await register(page, 'Rita');
@@ -29,10 +28,7 @@ test('eliminar uma disciplina pede confirmação com o que vai ser apagado', asy
   await expect(dialog).toContainText('A tarefa por fazer fica sem disciplina.');
   await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused();
 
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  await expectNoSeriousViolations(page);
 
   // Esc cancela: nada é apagado
   await page.keyboard.press('Escape');

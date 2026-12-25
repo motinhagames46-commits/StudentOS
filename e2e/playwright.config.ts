@@ -8,6 +8,7 @@ const PORT = Number(process.env.E2E_PORT ?? 4100);
 // ai-consent antes do registo. A BD de teste não é limpa entre execuções; os workers herdam o valor.
 const AI_USER_ID = (process.env.E2E_AI_USER_ID ??= String(Math.floor(Date.now() / 1000)));
 const BASE_URL = `http://localhost:${PORT}`;
+const HTTPS_PORT = PORT + 100;
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgresql://studentos:studentos@localhost:54329/studentos_test';
 
 // No CI a base de dados é um serviço do GitHub Actions; localmente usa-se o `npm run db` (porta 54329).
@@ -32,7 +33,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.ts/ },
+    // Percursos críticos no motor do iPhone (WebKit), com toque e ecrã de telemóvel.
+    {
+      name: 'telemovel',
+      use: { ...devices['iPhone 15'], baseURL: `https://localhost:${HTTPS_PORT}`, ignoreHTTPSErrors: true },
+      testMatch: /(mobile|main-flow|onboarding|accessibility)\.spec\.ts/,
+    },
+  ],
   webServer: [
     ...(usesLocalDb
       ? [
@@ -64,6 +73,11 @@ export default defineConfig({
         // Sem chave nos E2E (mesmo que exista em apps/api/.env): nunca há pedidos reais à Google.
         GEMINI_API_KEY: '',
       },
+    },
+    {
+      command: `node https-proxy.mjs ${HTTPS_PORT} ${PORT}`,
+      port: HTTPS_PORT,
+      reuseExistingServer: false,
     },
   ],
 });

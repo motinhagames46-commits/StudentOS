@@ -64,7 +64,7 @@ function AnswerForm({ id, questions }: { id: number; questions: QuizQuestionView
               {question.options.map((option, j) => (
                 <label
                   key={j}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-stone-300 px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-field px-3 py-2 text-sm has-checked:border-accent has-checked:bg-accent-soft"
                 >
                   <input
                     type="radio"
@@ -88,7 +88,7 @@ function AnswerForm({ id, questions }: { id: number; questions: QuizQuestionView
                 maxLength={2000}
                 value={answers[i]!.text}
                 onChange={(e) => set(i, { text: e.target.value })}
-                className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                className="block w-full rounded-lg border border-field bg-white px-3 py-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
               />
             </div>
           )}

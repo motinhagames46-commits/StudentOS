@@ -324,6 +324,18 @@ export function useSkipOccurrence() {
   });
 }
 
+/** «Desfazer» de «Cancelar só esta». O erro vai num aviso: os detalhes da aula já fecharam. */
+export function useRestoreOccurrence() {
+  const invalidate = useInvalidateCalendar();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, occurrenceStart }: { id: number; occurrenceStart: string }) =>
+      api<unknown>(`/schedule-blocks/${id}/skip`, { method: 'DELETE', body: { occurrenceStart } }),
+    onSuccess: invalidate,
+    onError: (error) => toast({ message: errorMessage(error), tone: 'error' }),
+  });
+}
+
 // Planeador (spec §11)
 const plannerKeys = ['planner', 'calendar', 'dashboard', 'stats', 'suggestion'];
 function useInvalidatePlanner() {

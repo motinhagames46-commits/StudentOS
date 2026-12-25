@@ -10,6 +10,7 @@
   /* Neutros claros e limpos (docs/research/interface-moderna.md) */
   --color-brand: #1abb9c; /* só decorativo (barras de progresso): 2,4:1 sobre branco */
   --color-page: #f5f5f4;
+  --color-field: #8a837d; /* contorno dos campos, nos dois temas: ≥ 3:1 sobre os cartões (WCAG 1.4.11) */
   --color-panel-border: #e7e5e4;
   /* Movimento (conselho de 2026-11-02): só entradas, com opacidade e uma deslocação curta, até 200 ms; as saídas
      são imediatas, para nada ficar por cima a engolir toques. Usar sempre com motion-safe:. */
@@ -37,6 +38,11 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* O que recebe o foco não fica por baixo da barra de cima nem da barra de separadores (WCAG 2.4.11). */
+    scroll-padding: 5rem 0 calc(6.5rem + env(safe-area-inset-bottom));
+    @media (width >= 48rem) {
+      scroll-padding-bottom: 1rem;
+    }
   }
   body {
     @apply bg-page text-stone-800 antialiased;
@@ -48,6 +54,15 @@
   input[type='checkbox'],
   input[type='radio'] {
     accent-color: var(--color-accent);
+  }
+}
+
+/* Fora das camadas, para ganhar às utilidades: com menos de 16 px, o iOS aproxima a página ao tocar num campo. */
+@media (width < 48rem) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
   }
 }
 

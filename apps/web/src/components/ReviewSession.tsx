@@ -93,7 +93,7 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
                         ? 'border-green-600 bg-green-50 text-green-900'
                         : state === 'wrong'
                           ? 'border-red-400 bg-red-50 text-red-900'
-                          : 'border-stone-300 bg-white hover:bg-stone-50'
+                          : 'border-field bg-white hover:bg-stone-50'
                     }`}
                   >
                     {state === 'correct' && <Check aria-label="Certa" className="size-4 shrink-0" />}
@@ -115,7 +115,7 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
               value={text}
               disabled={revealed}
               onChange={(e) => setText(e.target.value)}
-              className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+              className="block w-full rounded-lg border border-field bg-white px-3 py-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
             />
           </div>
         )}

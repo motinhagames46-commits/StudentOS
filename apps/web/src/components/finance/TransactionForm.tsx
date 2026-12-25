@@ -63,7 +63,7 @@ export function TransactionForm({ month }: { month: string }) {
             {(['EXPENSE', 'INCOME'] as const).map((k) => (
               <label
                 key={k}
-                className="flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-stone-300 text-sm font-medium has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                className="flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-field text-sm font-medium has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
               >
                 <input type="radio" name="kind" className="sr-only" checked={kind === k} onChange={() => setKind(k)} />
                 {k === 'EXPENSE' ? 'Despesa' : 'Receita'}
