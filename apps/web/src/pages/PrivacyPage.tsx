@@ -29,16 +29,21 @@ export function PrivacyPage() {
             disponibilidade, planos e sessões de estudo.
           </li>
           <li>
+            Só na conta com acesso à IA: os documentos enviados, as perguntas, os quizzes e as revisões criados a partir
+            deles, e os movimentos e objetivos das Finanças.
+          </li>
+          <li>
             Para cada sessão iniciada: o navegador e sistema (<em>user-agent</em>), quando começou, a última utilização
             e quando expira. Servem para veres e terminares sessões noutros dispositivos na página Conta.
           </li>
         </ul>
         <p>
           Usamos um único cookie, de sessão, necessário para manteres a sessão iniciada. Não há cookies de publicidade
-          nem de análise. No armazenamento local do browser ficam só preferências de visualização (painéis do painel que
-          recolheste) e uma marca técnica para recarregar a app uma vez depois de uma atualização; não saem do teu
-          dispositivo. O simulador da página de entrada calcula tudo no browser e não envia nada. O endereço IP é usado
-          apenas em memória, durante 15 minutos, para limitar tentativas de acesso; não fica guardado na base de dados.
+          nem de análise. No armazenamento do browser ficam só preferências (tema claro ou escuro, partes do painel que
+          recolheste e a duração do modo foco) e uma marca técnica para recarregar a app uma vez depois de uma
+          atualização; não saem do teu dispositivo. O simulador da página de entrada calcula tudo no browser e não envia
+          nada. O endereço IP, e o email nas tentativas de entrada falhadas, são usados pela aplicação apenas em
+          memória, durante uma hora no máximo, para limitar abusos; não ficam guardados na base de dados.
         </p>
 
         <h2 className="pt-2 text-base font-semibold text-stone-900">Quanto tempo</h2>
@@ -56,8 +61,9 @@ export function PrivacyPage() {
         <h2 className="pt-2 text-base font-semibold text-stone-900">Onde ficam e quem os trata</h2>
         <p>
           A aplicação corre no Render (Frankfurt, Alemanha) e a base de dados no Neon (PostgreSQL, região de Frankfurt),
-          ambos na União Europeia, que atuam como subcontratantes de alojamento. Os dados não são vendidos nem
-          partilhados com mais ninguém, e nenhum dado é enviado a serviços de inteligência artificial.
+          ambos na União Europeia, que atuam como subcontratantes de alojamento. Os dados não são vendidos. Além destes
+          dois fornecedores, só a conta com a IA ativada envia dados a outro serviço (a Google), como se explica em
+          «Inteligência artificial».
         </p>
 
         <h2 className="pt-2 text-base font-semibold text-stone-900">Exportar para outro calendário</h2>
@@ -82,12 +88,14 @@ export function PrivacyPage() {
         <p>
           As funções de IA (Gemini, da Google) estão desligadas e só podem ser ativadas pela conta de quem mantém o
           StudentOS, com consentimento dado na página Integrações. Nas restantes contas, nenhum dado é enviado a
-          fornecedores de IA. Quando ativadas, só o que a pessoa escolhe analisar é enviado. Os ficheiros dos documentos
-          (fotografias e PDF) ficam guardados para a IA os voltar a ler nas perguntas e nos quizzes, até a pessoa apagar
-          o documento; para não os enviar em cada pergunta, a Google guarda uma cópia de cada ficheiro durante 48 horas.
-          Guarda-se também a data e a versão do consentimento. Se os documentos não chegarem para responder a uma
-          pergunta ao assistente e a pessoa carregar em «Procurar na web», a pergunta segue para a Pesquisa Google, que
-          a guarda com a resposta durante 30 dias; a conversa não fica guardada no StudentOS.
+          fornecedores de IA. Quando ativadas, só é enviado o que a pessoa escolhe analisar; nas dicas das Finanças
+          seguem apenas médias mensais por categoria e os valores dos objetivos, sem movimentos soltos nem notas. Os
+          ficheiros dos documentos (fotografias e PDF) ficam guardados para a IA os voltar a ler nas perguntas e nos
+          quizzes, até a pessoa apagar o documento; para não os enviar em cada pergunta, a Google guarda uma cópia de
+          cada ficheiro durante 48 horas. Guarda-se também a data e a versão do consentimento. Se os documentos não
+          chegarem para responder a uma pergunta ao assistente e a pessoa carregar em «Procurar na web», a pergunta
+          segue para a Pesquisa Google, que a guarda com a resposta durante 30 dias; a conversa não fica guardada no
+          StudentOS.
         </p>
 
         <h2 className="pt-2 text-base font-semibold text-stone-900">Os teus direitos</h2>
