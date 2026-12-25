@@ -7,6 +7,7 @@ import { DisciplineForm } from '../components/DisciplineForm';
 import { GradeSimulator } from '../components/GradeSimulator';
 import { TaskList } from '../components/TaskList';
 import { useConfirm } from '../components/ConfirmDialog';
+import { PageTitle } from '../components/PageTitle';
 import { Badge, Button, Card, ErrorState, LoadingList, Skeleton } from '../components/ui';
 import { useDeleteDiscipline, useDiscipline, useTasks, useUpdateDiscipline, useUpdateTask } from '../hooks/queries';
 import { ApiError, errorMessage } from '../lib/api';
@@ -104,7 +105,7 @@ export function DisciplineDetailPage() {
                 {d.code}
                 {d.semester ? ` · ${d.semester.label}` : ''}
               </p>
-              <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{d.name}</h1>
+              <PageTitle className="text-2xl font-semibold tracking-tight">{d.name}</PageTitle>
               {d.archivedAt && <Badge>Arquivada</Badge>}
             </div>
           </div>

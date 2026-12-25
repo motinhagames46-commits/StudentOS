@@ -5,10 +5,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Button, FormError, TextField } from '../components/ui';
 import { FullPageSpinner } from '../components/RequireAuth';
 import { useMe } from '../hooks/useAuth';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { api, ApiError, errorMessage } from '../lib/api';
 import type { User } from '../lib/types';
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  usePageTitle(title);
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">

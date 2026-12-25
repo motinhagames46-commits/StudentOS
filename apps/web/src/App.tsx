@@ -4,6 +4,7 @@ import { AppLayout } from './components/AppLayout';
 import { FullPageSpinner, RequireAuth } from './components/RequireAuth';
 import { NewVersionBanner } from './components/NewVersionBanner';
 import { ServerWakeBanner } from './components/ServerWakeBanner';
+import { PageTitle } from './components/PageTitle';
 import { lazyPage } from './lib/lazyPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -33,7 +34,7 @@ const TasksPage = lazyPage(() => import('./pages/TasksPage'), 'TasksPage');
 function NotFound() {
   return (
     <div className="py-16 text-center">
-      <h1 className="text-xl font-semibold text-stone-900">Página não encontrada</h1>
+      <PageTitle className="text-xl font-semibold">Página não encontrada</PageTitle>
       <Link to="/" className="mt-4 inline-block text-sm text-accent hover:underline">
         Voltar ao painel
       </Link>

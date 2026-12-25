@@ -24,6 +24,7 @@ Estudantes do ensino superior, muitos sobretudo no telemóvel (ver [`PRODUCT.md`
 ## Interação
 
 - HTML semântico, navegação por teclado, foco visível global (`:focus-visible` com contorno na cor de destaque em `index.css`).
+- Mudar de página (`PageTitle`, usado pelo `PageHeader`): o separador do browser diz «Página · StudentOS», o ecrã volta ao topo e o foco vai para o título; em «Voltar», a posição anterior mantém-se. O menu «Mais» recebe o foco ao abrir e devolve-o ao botão com Esc. Escolhas lado a lado usam o `SegmentedControl` (rádios nativos, para as setas funcionarem), não botões com `role`. Nas revisões, o foco segue para a correção e para a pergunta seguinte. Provado em `e2e/focus.spec.ts`.
 - Telemóvel: campos com 16 px (uma só regra em `index.css`; abaixo disso o iOS aproxima a página ao tocar), caixa de concluir tarefa com 44 px de alvo, e `SelectField` com seta própria (com a lista nativa, o Safari ignora a altura mínima). O que abre fora do ecrã recebe o foco (detalhes de uma aula), e o `scroll-padding` afasta-o das barras fixas. No formulário de tarefas, os campos opcionais só aparecem depois de haver título, para a lista ficar à vista.
 - Campos com `<label>` associado; erros por campo junto ao campo (`TextField error`), erros gerais com `FormError` (`role="alert"`).
 - Operações assíncronas: botões com `loading` (evitam duplo envio); mensagens de sucesso com `role="status"`.

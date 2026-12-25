@@ -68,11 +68,12 @@ it('revê escolha múltipla (corrigida no browser) e resposta curta (autoavaliad
   fireEvent.click(screen.getByRole('button', { name: 'Começar revisão' }));
 
   fireEvent.click(screen.getByRole('button', { name: 'A' }));
-  expect(screen.getByText('Não é essa.')).toBeInTheDocument();
+  expect(screen.getByText('Não é essa.').parentElement).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: 'Seguinte' }));
 
+  await waitFor(() => expect(screen.getByText('O que é uma FK?')).toHaveFocus());
   fireEvent.click(await screen.findByRole('button', { name: 'Ver resposta' }));
-  expect(screen.getByText('Referência')).toBeInTheDocument();
+  expect(screen.getByText('Referência').parentElement).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: 'Difícil' }));
 
   await waitFor(() => expect(rated).toHaveLength(2));

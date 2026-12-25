@@ -229,13 +229,13 @@ export function WeekView({
         <>
           {/* Mobile: um dia de cada vez */}
           <div className="md:hidden">
-            <div className="mb-2 grid grid-cols-7 gap-1" role="tablist" aria-label="Dia da semana">
+            <div className="mb-2 grid grid-cols-7 gap-1" role="group" aria-label="Dia da semana">
               {days.map((key, i) => (
                 <button
                   key={key}
                   type="button"
-                  role="tab"
-                  aria-selected={mobileDay === key}
+                  aria-pressed={mobileDay === key}
+                  aria-current={key === todayKey ? 'date' : undefined}
                   onClick={() => setMobileDay(key)}
                   className={`rounded-lg py-1.5 text-center text-xs ${
                     mobileDay === key

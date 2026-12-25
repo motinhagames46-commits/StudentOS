@@ -7,11 +7,17 @@ import { CalendarView } from '../components/CalendarView';
 import { WeekView } from '../components/WeekView';
 import { useConfirm } from '../components/ConfirmDialog';
 import { useToast } from '../components/Toast';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { Badge, Button, Card, FormError, PageHeader } from '../components/ui';
 import { useDeleteBlock, useRestoreOccurrence, useSkipOccurrence, useUpdateBlock } from '../hooks/queries';
 import { downloadFile, errorMessage } from '../lib/api';
 import { blockKindLabels, formatDate, formatTime, originLabels } from '../lib/format';
 import type { BlockOccurrence, CalendarData } from '../lib/types';
+
+const views = [
+  { value: 'week', label: 'Semana', icon: Rows3 },
+  { value: 'month', label: 'Mês', icon: CalendarDays },
+] as const;
 
 /** Calendário: vista semanal (aulas, eventos, prazos) e mensal (spec §7.5). */
 export function CalendarPage() {
@@ -22,6 +28,8 @@ export function CalendarPage() {
   function handleSelect(id: string, data: CalendarData | undefined) {
     setSelected(data?.blocks.find((b) => b.id === id) ?? null);
   }
+
+  const viewToggle = <SegmentedControl label="Vista" options={views} value={view} onChange={setView} />;
 
   return (
     <>
@@ -72,16 +80,10 @@ export function CalendarPage() {
 
       <Card>
         {view === 'week' ? (
-          <WeekView
-            onSelect={handleSelect}
-            selectedId={selected?.id ?? null}
-            header={<ViewToggle view={view} onChange={setView} />}
-          />
+          <WeekView onSelect={handleSelect} selectedId={selected?.id ?? null} header={viewToggle} />
         ) : (
           <div className="space-y-3">
-            <div className="flex justify-end">
-              <ViewToggle view={view} onChange={setView} />
-            </div>
+            <div className="flex justify-end">{viewToggle}</div>
             <CalendarView />
             <p className="text-xs text-stone-500">
               A vista mensal mostra prazos e avaliações; as aulas aparecem na vista semanal.
@@ -138,37 +140,6 @@ function ExportCalendarCard() {
         <FormError message={error} />
       </div>
     </Card>
-  );
-}
-
-function ViewToggle({ view, onChange }: { view: 'week' | 'month'; onChange: (v: 'week' | 'month') => void }) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Vista"
-      className="mr-1 inline-flex rounded-lg border border-stone-200 bg-white p-0.5"
-    >
-      {(
-        [
-          ['week', 'Semana', Rows3],
-          ['month', 'Mês', CalendarDays],
-        ] as const
-      ).map(([value, label, Icon]) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={view === value}
-          onClick={() => onChange(value)}
-          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
-            view === value ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-50'
-          }`}
-        >
-          <Icon aria-hidden="true" className="size-3.5" />
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 

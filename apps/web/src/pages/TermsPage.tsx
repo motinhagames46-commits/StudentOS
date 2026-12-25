@@ -1,5 +1,6 @@
 import { TERMS_VERSION } from '@studentos/shared';
 import { Link } from 'react-router';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const versionDate = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }).format(
   new Date(`${TERMS_VERSION}T12:00:00Z`),
@@ -10,6 +11,7 @@ const versionDate = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'l
  * relevante, atualizar TERMS_VERSION em packages/shared e avisar na app.
  */
 export function TermsPage() {
+  usePageTitle('Termos de utilização');
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <Link to="/" className="text-sm text-stone-600 hover:text-stone-900">

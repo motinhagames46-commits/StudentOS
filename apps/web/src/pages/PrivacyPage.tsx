@@ -1,10 +1,12 @@
 import { Link } from 'react-router';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 /**
  * Página de privacidade (secção 12.4 — transparência RGPD). Descreve só o que o código faz de facto;
  * atualizar sempre que os dados guardados, os prazos de conservação ou o alojamento mudarem.
  */
 export function PrivacyPage() {
+  usePageTitle('Privacidade');
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <Link to="/" className="text-sm text-stone-500 hover:text-stone-900">

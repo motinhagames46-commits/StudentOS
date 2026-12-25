@@ -2,6 +2,7 @@
 import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { useId, useState } from 'react';
 import { AlertCircle, ChevronDown, Loader2 } from 'lucide-react';
+import { PageTitle } from './PageTitle';
 
 const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 
@@ -216,11 +217,24 @@ function writeFlag(key: string | null, value: boolean) {
   }
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
+/** `documentTitle`: título do separador, quando o da página não diz o que ela é («Olá, Ana»). */
+export function PageHeader({
+  title,
+  documentTitle,
+  subtitle,
+  action,
+}: {
+  title: string;
+  documentTitle?: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-3xl">{title}</h1>
+        <PageTitle documentTitle={documentTitle} className="text-2xl font-bold tracking-tight md:text-3xl">
+          {title}
+        </PageTitle>
         {subtitle && <p className="mt-1 text-sm text-stone-600">{subtitle}</p>}
       </div>
       {action}

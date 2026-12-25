@@ -4,6 +4,7 @@ import { useDeferredValue, useState } from 'react';
 import { Link } from 'react-router';
 import { TaskForm } from '../components/TaskForm';
 import { TaskList } from '../components/TaskList';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { Card, ErrorState, LoadingList, PageHeader, SelectField, TextField } from '../components/ui';
 import { useCreateTask, useDisciplines, useTasks, useUpdateTask } from '../hooks/queries';
 import { useDeleteTaskWithUndo } from '../hooks/useDeleteTaskWithUndo';
@@ -69,26 +70,7 @@ export function TasksPage() {
       </Card>
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div
-          role="radiogroup"
-          aria-label="Estado"
-          className="inline-flex rounded-lg border border-stone-200 bg-white p-1"
-        >
-          {statusOptions.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={status === o.value}
-              onClick={() => setStatus(o.value)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                status === o.value ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-50'
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl label="Estado" options={statusOptions} value={status} onChange={setStatus} />
         <SelectField
           label="Disciplina"
           value={disciplineId}

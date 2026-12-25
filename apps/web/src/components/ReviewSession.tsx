@@ -2,7 +2,7 @@
 // A escolha múltipla é corrigida aqui; a resposta curta é autoavaliada depois de ver a esperada (sem IA).
 import type { ReviewCardView } from '@studentos/shared';
 import { Check, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDeleteCard, useReviewCard } from '../hooks/queries';
 import { errorMessage } from '../lib/api';
 import { useConfirm } from './ConfirmDialog';
@@ -26,6 +26,14 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
   const [text, setText] = useState('');
   const [revealed, setRevealed] = useState(false);
   const card = cards[index]!;
+  const question = useRef<HTMLParagraphElement>(null);
+  const result = useRef<HTMLDivElement>(null);
+
+  // Os botões usados desaparecem ou ficam inativos a cada passo: o foco segue para a pergunta e para a correção, e o
+  // leitor de ecrã lê-as.
+  useEffect(() => {
+    (revealed ? result : question).current?.focus();
+  }, [index, revealed]);
 
   function next() {
     setChoice(null);
@@ -43,7 +51,7 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
       await review.mutateAsync({ id: card.id, rating });
       next();
     } catch (err) {
-      toast({ message: errorMessage(err) });
+      toast({ message: errorMessage(err), tone: 'error' });
     }
   }
 
@@ -58,7 +66,7 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
       await remove.mutateAsync(card.id);
       next();
     } catch (err) {
-      toast({ message: errorMessage(err) });
+      toast({ message: errorMessage(err), tone: 'error' });
     }
   }
 
@@ -73,7 +81,9 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
       }
     >
       <div className="space-y-4 text-sm">
-        <p className="text-base font-medium text-stone-900">{card.question}</p>
+        <p ref={question} tabIndex={-1} className="text-base font-medium text-stone-900 outline-none">
+          {card.question}
+        </p>
 
         {card.kind === 'MCQ' ? (
           <ul className="space-y-2">
@@ -121,7 +131,7 @@ export function ReviewSession({ cards, onDone }: { cards: ReviewCardView[]; onDo
         )}
 
         {revealed && (
-          <div aria-live="polite" className="space-y-2 rounded-lg bg-stone-50 p-3">
+          <div ref={result} tabIndex={-1} className="space-y-2 rounded-lg bg-stone-50 p-3 outline-none">
             {card.kind === 'MCQ' ? (
               <p className="font-medium">{right ? 'Certo!' : 'Não é essa.'}</p>
             ) : (

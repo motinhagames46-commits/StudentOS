@@ -14,7 +14,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAiAllowed } from '../hooks/queries';
 import { useLogout, useMe } from '../hooks/useAuth';
@@ -225,9 +225,18 @@ function MobileNav() {
   const path = useLocation().pathname;
   const moreActive = more.some((i) => isActive(i, path));
 
+  const menu = useRef<HTMLElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    // O menu está antes da barra no documento: sem mover o foco, o Tab saltava-o.
+    menu.current?.querySelector('a')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
@@ -238,6 +247,7 @@ function MobileNav() {
       {open && (
         <div className="fixed inset-0 z-20 bg-black/25 md:hidden" onClick={() => setOpen(false)}>
           <nav
+            ref={menu}
             id="menu-mais"
             aria-label="Mais secções"
             className="glass absolute inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] rounded-3xl border p-2 shadow-xl"
@@ -275,6 +285,7 @@ function MobileNav() {
           </Link>
         ))}
         <button
+          ref={button}
           type="button"
           aria-expanded={open}
           aria-controls="menu-mais"

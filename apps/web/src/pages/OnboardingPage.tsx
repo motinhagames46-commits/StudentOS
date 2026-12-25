@@ -10,6 +10,7 @@ import {
 import { WeekResultStep } from '../components/onboarding/WeekResultStep';
 import { FullPageSpinner } from '../components/RequireAuth';
 import { useMe } from '../hooks/useAuth';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const STEP_TITLES = ['Bem-vindo', 'Disciplinas', 'Avaliações', 'Horas livres', 'A tua semana'];
 const QUESTION_STEPS = 3;
@@ -25,6 +26,7 @@ export function OnboardingPage() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  usePageTitle(STEP_TITLES[step]!);
 
   // Ao mudar de passo, o foco vai para o título (leitores de ecrã anunciam o novo passo).
   useEffect(() => {

@@ -32,6 +32,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={`Olá, ${firstName ?? ''}`}
+        documentTitle="Hoje"
         subtitle={[todayLabel(), data?.activeSemester?.label ?? me?.activeSemester?.label].filter(Boolean).join(' · ')}
       />
 
